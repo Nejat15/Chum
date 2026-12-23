@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Chum</title>
+<meta name="claude:search" content="A gothic horror cooking game played in the browser. You are the chef on a cruise ship for seven nights: you cut, cook and finish dishes with timing controls, talk to passengers through dialogue choices, and feed your dishwasher from shrinking stores while the catch turns human. Drawn as rough black mezzotint engravings scratched out of the dark, with raw red and sickly yellow. Interactive fiction, body horror, Lovecraftian and King in Yellow inspired, multiple endings.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="A gothic body horror cooking game for your browser. Seven nights as a ship's chef. Cook what comes up.">
+<meta property="og:title" content="Chum">
+<meta property="og:description" content="Seven nights as a ship's chef. Cook what comes up. Don't look too long at the catch.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://nejat15.github.io/Chum/">
+<meta property="og:image" content="https://nejat15.github.io/Chum/img/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0b0a09">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230b0a09'/%3E%3Cellipse cx='16' cy='16' rx='13' ry='9' fill='%23d0c6b0'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%238a2720'/%3E%3Ccircle cx='16' cy='16' r='2.6' fill='%230b0a09'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:dark;--bg:#0b0a09;--ink:#d0c6b0;--dim:#91876f;--red:#8a2720;--y:#d9ae12;--tint:#fff;
+--line:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='6' preserveAspectRatio='none'%3E%3Cpath d='M0 3l38-1 21 2 60-2 44 1 9 2 71-3 66 2 30-1 52 2 48-3 61 2 40 1 60-2' stroke='%23d0c6b0' stroke-opacity='.55' fill='none'/%3E%3Cpath d='M12 5l90-2 130 1M300 1l110 2 160-2' stroke='%23d0c6b0' stroke-opacity='.3' stroke-width='.7' fill='none'/%3E%3C/svg%3E")}
+@font-face{font-family:Fell;src:url(font/fell.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Fell;font-style:italic;src:url(font/fell-i.woff2) format("woff2");font-display:swap}
+@font-face{font-family:FellSC;src:url(font/fell-sc.woff2) format("woff2");font-display:swap}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:19px/1.45 Fell,Georgia,serif;overflow:hidden}
+button{font:inherit;line-height:1.25;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{height:100%;display:grid;grid-template:auto minmax(0,1.15fr) minmax(0,1fr)/minmax(0,1fr)}
+#hud{display:flex;flex-wrap:wrap;gap:0 18px;align-items:center;padding:4px 16px;font-size:16px;color:var(--dim)}
+#hud b{font-weight:400;color:var(--ink)}
+#hud .sp{flex:1}
+#hud button{background:none;border:0;padding:0 6px;min-height:40px;color:var(--dim)}
+#hud button:hover{color:var(--ink)}
+#hud #menuB{color:var(--y)}
+[hidden]{display:none!important}
+#stage{position:relative;overflow:hidden;background:var(--bg);touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#stage svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+#stage i{position:absolute;pointer-events:none;inset:0}
+#stage .tint{background:var(--tint);mix-blend-mode:multiply}
+#grain{position:fixed;inset:-140px;pointer-events:none;z-index:9;opacity:.085;animation:gr .8s steps(1) infinite}
+#stage .lamp{background:#000;opacity:0;animation:lamp 11s steps(1) infinite}
+@keyframes gr{0%{transform:translate(0,0)}17%{transform:translate(-70px,40px)}34%{transform:translate(50px,-90px)}51%{transform:translate(-30px,-60px)}68%{transform:translate(90px,70px)}85%{transform:translate(-110px,10px)}}
+@keyframes lamp{0%,100%{opacity:.04}9%{opacity:.09}11%{opacity:0}37%{opacity:.06}38%{opacity:.26}39%{opacity:.03}40%{opacity:.18}41%{opacity:0}73%{opacity:.08}80%{opacity:.05}}
+.hold{animation:hold 1.7s steps(1) infinite;transform-origin:50% 50%}
+@keyframes hold{0%{transform:none}14%{transform:translate(.7px,-.5px)}29%{transform:translate(-.5px,.6px) rotate(.12deg)}43%{transform:translate(.4px,.7px)}57%{transform:translate(-.8px,-.2px) rotate(-.1deg)}71%{transform:translate(.6px,.3px)}86%{transform:translate(-.3px,-.7px)}}
+.br{animation:br 5.2s ease-in-out infinite;transform-origin:50% 85%}
+@keyframes br{42%{transform:scale(1.02,1.028)}58%{transform:scale(1.018,1.026)}}
+.hit{animation:hit .22s steps(4)}@keyframes hit{0%{transform:translate(0,9px)}40%{transform:translate(-3px,-3px)}100%{transform:none}}
+.fl{animation:fl .5s steps(1) infinite}@keyframes fl{0%{opacity:.9}30%{opacity:.35}55%{opacity:.75}80%{opacity:.2}}
+#panel{padding:10px max(18px,4vw) 20px;overflow-y:auto;scrollbar-color:#4a4436 transparent}
+#in{max-width:620px;margin:0 auto}
+#who{font:400 27px/1.05 FellSC,Fell,Georgia,serif;margin:0 0 6px;color:#e6dcc6}
+#txt p{margin:0 0 .55em;text-wrap:pretty}
+#opts{display:grid;gap:2px;margin-top:10px}
+#opts button{text-align:left;min-height:46px;padding:9px 10px 10px;border:0;border-radius:0;color:var(--ink);background:var(--line) 0 100%/100% 6px no-repeat}
+#opts button:hover:not(:disabled),#opts button:focus-visible{background:var(--ink);color:#0b0a09;clip-path:polygon(0 8%,3% 0,22% 5%,47% 1%,71% 6%,97% 0,100% 12%,99% 60%,100% 94%,78% 98%,55% 94%,31% 100%,8% 95%,1% 100%,.5% 50%);outline:0}
+#opts button:disabled{cursor:not-allowed;color:var(--dim)}
+#opts button.gone{text-decoration:line-through;text-decoration-thickness:2px;text-decoration-color:var(--red)}
+#opts button.act,#opts button.act:hover:not(:disabled){background:var(--red);color:#f3e9d6;font:400 26px/1 FellSC,Fell,serif;min-height:68px;text-align:center;touch-action:none;user-select:none;-webkit-user-select:none;clip-path:polygon(0 9%,6% 2%,19% 7%,38% 0,59% 6%,80% 1%,96% 7%,100% 3%,98.6% 41%,100% 72%,98% 97%,74% 93%,52% 100%,27% 94%,9% 99%,1% 93%,1.6% 55%)}
+#opts button.act:active{background:#6d1c17}#opts button.act:disabled{background:#33211d;color:#8f8371}
+#app.title{grid-template:minmax(0,1.5fr) auto/minmax(0,1fr)}
+#app.title #hud{display:none}
+#app.title #who{font-size:clamp(42px,9vw,60px)}
+#app.title #panel{padding-bottom:24px}
+@media (min-width:600px){#app{grid-template-rows:auto minmax(0,1.5fr) minmax(0,1fr)}}
+@media (min-width:760px) and (min-aspect-ratio:11/10){
+#app{grid-template:auto minmax(0,1fr)/minmax(0,1.35fr) minmax(0,1fr)}
+#hud{grid-column:1/-1}
+#app.title{grid-template:minmax(0,1fr)/minmax(0,1.5fr) minmax(0,1fr)}
+#panel{padding:24px clamp(20px,3vw,48px) 24px 8px;display:flex;flex-direction:column}
+#in{margin:auto 0;width:100%}
+}
+#sheet{position:fixed;inset:0;display:grid;place-items:center;background:#000c;padding:16px;z-index:5;overflow:auto}
+#card{background:var(--y);color:#1a1202;max-width:380px;width:100%;padding:40px 34px 34px;text-align:center;clip-path:polygon(2% 1%,17% 0,31% 1.4%,52% .3%,73% 1.6%,96% 0,100% 3%,98.6% 21%,99.6% 44%,98% 63%,100% 88%,97% 99%,80% 98%,61% 100%,44% 98.4%,20% 99.8%,1% 98%,1.8% 77%,0 58%,1.6% 33%,.2% 14%)}
+#card h2{font:400 34px/1 FellSC,Fell,serif;margin:8px 0 14px}
+#card ol{list-style:none;margin:0 0 18px;padding:0;font-size:20px}
+#card li{padding:4px 0}#card li.done{text-decoration:line-through;opacity:.7}
+#card button{background:#1a1202;color:var(--y);border:0;min-height:46px;padding:0 24px}
+#txt ul{margin:6px 0;padding:0;list-style:none;font-size:18px}
+#txt li{padding:3px 0}#txt li b{font-weight:400;color:#e6dcc6}
+</style>
+<main id="app" class="title">
+  <header id="hud">
+    <span>Night <b id="hN">1</b></span><span><b id="hA">212</b> aboard</span><span id="hSw">Stores <b id="hS">7</b></span><span>Acclaim <b id="hC">0</b></span><span id="hPw" hidden>Complaints <b id="hP">0</b></span>
+    <span class="sp"></span>
+    <button id="menuB" hidden>The menu</button><button id="sndB" aria-pressed="true">Sound on</button>
+  </header>
+  <section id="stage" aria-hidden="true"></section>
+  <section id="panel"><div id="in">
+    <h1 id="who">Chum</h1>
+    <div id="txt" aria-live="polite"><p>Seven nights aboard the Cassilda. You are the chef. Cook what comes up. Feed your dishwasher. Don’t look too long at the catch.</p></div>
+    <div id="opts"></div>
+  </div></section>
+</main>
+<i id="grain" aria-hidden="true"></i>
+<div id="sheet" hidden role="dialog" aria-modal="true" aria-label="The menu"><div id="card"></div></div>
+
+<script>
+{
+/* ---------- state ---------- */
+const $=i=>document.getElementById(i), KEY='second-sitting-v1';
+const fresh=()=>({n:1,stores:7,amb:0,trust:0,fed:0,knows:0,muts:[],f:{},fate:'',strange:0,clean:0,lastq:70,lost:0,comp:0});
+let S=fresh(), store={ends:[],save:null,easy:false,snd:true}, shown=null, keyAct=null;
+try{Object.assign(store,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}};
+const has=m=>S.muts.includes(m), mc=()=>S.muts.length;
+
+/* a wash over the plate, sicker each night */
+const TINT=[,'#fff4de','#f1f2dc','#dcecdd','#cfdfea','#ead6e4','#ffcdc2','#ffe6a6'];
+function paint(){document.documentElement.style.setProperty('--tint',TINT[S.n])}
+function hud(){$('hN').textContent=S.n;$('hA').textContent=aboard();$('hPw').hidden=!S.comp;$('hP').textContent=S.comp+' of 5';$('hS').textContent=S.stores;$('hC').textContent=Math.round(S.amb);$('menuB').hidden=!S.f.menu}
+const ABOARD=[,212,211,207,188,131,40,9], aboard=()=>S.n===7?9:Math.max(12,ABOARD[S.n]-(S.lost||0));
+
+/* ---------- sound ---------- */
+let AC,master,drone,dg;
+function audio(){
+  if(AC)return; try{
+  AC=new (window.AudioContext||window.webkitAudioContext)(); master=AC.createGain(); master.gain.value=store.snd?.5:0; master.connect(AC.destination);
+  const len=AC.sampleRate*4,b=AC.createBuffer(1,len,AC.sampleRate),d=b.getChannelData(0);let l=0;for(let i=0;i<len;i++){l=(l+.02*(Math.random()*2-1))/1.02;d[i]=l*3.2}
+  const s=AC.createBufferSource();s.buffer=b;s.loop=true;const g=AC.createGain();g.gain.value=.16;const lfo=AC.createOscillator(),lg=AC.createGain();lfo.frequency.value=.11;lg.gain.value=.08;lfo.connect(lg).connect(g.gain);lfo.start();s.connect(g).connect(master);s.start();
+  drone=[55,55.4,82.6].map(f=>{const o=AC.createOscillator();o.type='triangle';o.frequency.value=f;return o});dg=AC.createGain();dg.gain.value=0;drone.forEach(o=>{o.connect(dg);o.start()});dg.connect(master);mood();
+  }catch(e){AC=null}
+}
+function mood(){if(!AC)return;const t=AC.currentTime,n=S.n;dg.gain.linearRampToValueAtTime([0,.022,.03,.045,.06,.085,.11,.14][n],t+3);drone[2].frequency.linearRampToValueAtTime([82.6,82.6,82.6,82.6,80,77.8,77.8,58.3][n],t+3)}
+let hb;function heart(){clearInterval(hb);if(S.n>4)hb=setInterval(()=>{tone(48,.22,'sine',.34,34);setTimeout(()=>tone(44,.2,'sine',.22,32),240)},[,,,,,1500,1150,850][S.n])}
+function tone(f,d=.2,type='sine',v=.2,to){if(!AC)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(master);o.start();o.stop(t+d)}
+function noise(d,v,f){if(!AC)return{stop(){}};const b=AC.createBuffer(1,AC.sampleRate*d,AC.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;const s=AC.createBufferSource(),q=AC.createBiquadFilter(),g=AC.createGain();s.buffer=b;q.type='highpass';q.frequency.value=f;g.gain.value=v;s.connect(q).connect(g).connect(master);s.start();return s}
+const bell=()=>{tone(311,1.6,'triangle',.12,304);tone(443,.9,'square',.025,431);tone(739,.5,'square',.02);tone(1167,.25,'sine',.05)}, thock=()=>{tone(120,.12,'square',.16,38);noise(.04,.16,900);if(S.n>2)setTimeout(()=>noise(.16,.05,2600),45)};
+
+/* ---------- drawing ---------- */
+/* plates are engraved images in img/, all square and fading to the page's black */
+const I=(k,e='')=>`<image href="img/${k}.webp" width="460" height="460" ${e}/>`;
+const svg=b=>`<svg viewBox="0 0 460 460" preserveAspectRatio="xMidYMid meet"><g class="hold">${b}</g></svg>`;
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const NOISE=(()=>{const c=document.createElement('canvas');c.width=c.height=220;const x=c.getContext('2d'),d=x.createImageData(220,220);for(let i=0;i<d.data.length;i+=4){const v=Math.random();d.data[i]=214;d.data[i+1]=202;d.data[i+2]=178;d.data[i+3]=v>.72?v*230:0}x.putImageData(d,0,0);x.strokeStyle='#d6cab2';x.globalAlpha=.5;for(let i=0;i<5;i++){x.lineWidth=.6;x.beginPath();const a=Math.random()*220,b=Math.random()*220;x.moveTo(a,b);x.lineTo(a+Math.random()*30-15,b+40+Math.random()*60);x.stroke()}return c.toDataURL()})();
+$('grain').style.backgroundImage=`url(${NOISE})`;
+let pic=0;
+const draw=h=>{pic++;$('stage').innerHTML=h+`<i class="tint"></i><i class="lamp"></i>`;if($('pupil'))watchPointer()};
+const rnd=a=>(Math.random()-.5)*2*a;
+/* a line dragged by an unsteady hand */
+function scr(x1,y1,x2,y2,c,w,j=2.4,n=3,e=''){let o='';for(let k=0;k<n;k++){const m=7;let d='';for(let i=0;i<=m;i++){const t=i/m;d+=(i?'L':'M')+(x1+(x2-x1)*t+rnd(j)).toFixed(1)+' '+(y1+(y2-y1)*t+rnd(j)).toFixed(1)}o+=`<path d="${d}" fill="none" stroke="${c}" stroke-width="${(w*(k?.45:1)).toFixed(1)}" stroke-linejoin="bevel" ${e}/>`}return o}
+const NUM={stores:0,bream:1,squid:2,lid:3,teeth:4,fillet:5,five:6,last:7,bread:8};
+const alt=k=>k==='fillet'&&S.f.warnHal||k==='last'&&S.fate==='delivery'?'b':'';
+/* the squid's pupil is its own layer, laid over a blank eye in the plate, and it watches the pointer */
+const EYE={it:[164.7,209,15.8,13.9],cr:[165.6,203,15.6,12.8]};
+function eye(v){const [x,y,a,b]=EYE[v];let ir='';for(let i=0;i<34;i++){const t=i/34*6.283+rnd(.08),q=9.2+rnd(1.3);ir+=`M${(4.6*Math.cos(t)).toFixed(1)} ${(4.6*Math.sin(t)).toFixed(1)}L${(q*Math.cos(t+.1)).toFixed(1)} ${(q*Math.sin(t+.1)).toFixed(1)}`}
+  return `<clipPath id="eyec"><ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}"/></clipPath><ellipse id="eyeb" cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="none"/><g clip-path="url(#eyec)"><g id="pupil" data-e="${x} ${y} ${a} ${b}" transform="translate(${x} ${y})"><circle r="8.6" fill="#4a3a26"/><path d="${ir}" stroke="#14100b" stroke-width="1.1" fill="none"/><path d="M-6.4-1.2L-3.9-4.9 .4-5.8 4.6-4.4 6.5-.6 5.2 3.6 1.1 5.7-3.8 4.8-6.1 2z" fill="#050404"/></g><path d="M${x-6.5} ${y-6.2}l4.2-1.9 1.3 2-3.9 2.4z" fill="#f3ead4" opacity=".9"/></g>`}
+const ptr={x:innerWidth/2,y:innerHeight};
+for(const t of ['pointermove','pointerdown'])addEventListener(t,e=>{ptr.x=e.clientX;ptr.y=e.clientY},{passive:true,capture:true});
+function watchPointer(){const me=pic,p=$('pupil'),b=$('eyeb'),[x,y,rx,ry]=p.dataset.e.split(' ').map(Number);let u=0,v=0;
+  const f=()=>{if(me!==pic)return;const q=b.getBoundingClientRect(),dx=ptr.x-q.left-q.width/2,dy=ptr.y-q.top-q.height/2,d=Math.hypot(dx,dy)||1,m=Math.min(1,d/(q.width*2.2)),k=calm?1:.17;
+    u+=(dx/d*m-u)*k;v+=(dy/d*m-v)*k;const l=Math.hypot(u,v),a=Math.atan2(v,u)*57.2958;
+    p.setAttribute('transform',`translate(${(x+u*rx*.60).toFixed(2)} ${(y+v*ry*.58).toFixed(2)}) rotate(${a.toFixed(1)}) scale(${(1-.34*l*l).toFixed(3)} 1) rotate(${(-a).toFixed(1)})`);requestAnimationFrame(f)};f()}
+const item=k=>I('it'+NUM[k]+alt(k))+(k==='squid'?eye('it'):''), piece=(k,e)=>I('pc'+NUM[k],e);
+const crate=k=>draw(svg(`<g class="br">${I('cr'+NUM[k]+alt(k))}${k==='squid'?eye('cr'):''}</g>`));
+const galley=(x='')=>draw(svg(I('galley'+S.n)+x));
+const PEOPLE={voss:{nm:'Mrs. Voss',v:[,0,0,1,2,3,3,3]},hal:{nm:'Halvorsen',v:[,0,0,1,1,2,2,2]},tomas:{nm:'Tomas Bell',v:[,0,0,0,2,3,3,3]},cor:{nm:'Ines Corvane',v:[,0,0,1,2,3,3,3]},dole:{nm:'Mr. Dole, purser',v:[,0,0,1,1,2,3,3]},pim:{nm:'Pim',v:[,0,0,1,1,2,2,2]}};
+const WORSE={voss0:'voss1',voss1:'voss2',voss2:'voss3',voss3:'end_shore',hal1:'hal2',tomas0:'tomas2',tomas2:'tomas3',tomas3:'end_shore',cor1:'cor2',cor2:'cor3',cor3:'end_shore',dole1:'dole2',dole2:'dole3',dole3:'end_shore',pim2:'pimx',nine:'galley7'};
+function face(id){if(id==='nine')return id;if(id==='pim')return S.fate==='apprentice'?'pimx':'pim'+Math.max(PEOPLE.pim.v[S.n],S.f.burn?1:0);return id+PEOPLE[id].v[S.n]}
+/* people breathe. from the third night, now and then, you see them properly for a moment */
+function talk(id){const k=face(id),w=S.n>2&&!calm&&WORSE[k];draw(svg(`<g class="br">${I(k)}${w?I(w,'id="worse" visibility="hidden"'):''}</g>`));
+  if(!w)return;const me=pic,go=()=>setTimeout(()=>{if(me!==pic)return;const e=$('worse');e.setAttribute('visibility','visible');tone(61,.12,'sawtooth',.05);setTimeout(()=>{e.setAttribute('visibility','hidden');go()},70+Math.random()*70)},2600+Math.random()*(9000-S.n*900));go()}
+const gone=()=>S.f.finger?'c':'', ext=()=>mc()&&!has('hands')?'n':'', left=()=>'hl'+mc()+ext()+gone(), right=()=>'hr'+mc()+ext(), hands=()=>I('hs'+(gone()?mc():Math.max(1,mc()))+ext()+gone());
+const smoke=()=>[175,232,284].map(x=>scr(x,236,x+rnd(26),70,'#d0c6b0',3,9,4,'opacity=".34"')).join('');
+const GARN={lemon:()=>I('garn0'),butter:()=>I('garn1','opacity=".5"'),smoke,brine:()=>I('garn2')};
+const plate=(k,g)=>svg(I('plate')+(k?piece(k):'')+(g?GARN[g]():''));
+/* fetch the coming night's plates early */
+const seen={},get=k=>seen[k]||=new Promise(r=>{const i=new Image();i.onload=i.onerror=r;i.src=`img/${k}.webp`});
+function preload(){const n=S.n,N=NIGHTS[n],l=['galley'+n,'pan','plate','it0','pc0','garn0','garn1','garn2',face('pim'),left(),right()];
+  if(N.orders)N.orders.forEach(o=>{const f=face(o.who);l.push(f);if(WORSE[f])l.push(WORSE[f])});if(n<7)l.push('dole'+PEOPLE.dole.v[n]);
+  const k=N.item;l.push('it'+NUM[k]+alt(k),'cr'+NUM[k]+alt(k),'pc'+NUM[k]);l.push('end_new'+mc()+ext()+gone());if(!S.f.finger)l.push('hl'+mc()+ext()+'c','hs'+mc()+ext()+'c','fg'+mc()+ext());else if(!S.f.ate)l.push('fg'+(S.f.fgm||0));if(mc()<4&&N.taste){const e=has('hands')||N.taste==='hands'?'':'n',m=mc()+1;l.push('hs'+m+e+gone(),'hl'+m+e+gone(),'hr'+m+e)}if(n===2)l.push('burn','burnb');if(n===7)l.push('end_shore','end_self'+gone(),'galley4');
+  return Promise.race([Promise.all(l.map(get)),new Promise(r=>setTimeout(r,7000))])}
+
+/* ---------- interface ---------- */
+let pickCb=null;
+const spoken=t=>/^“/.test(t)?t:t.replace(/^[^|]*/,m=>`“${m}”`);
+const par=t=>t.replace(/'/g,'’').split('|').map(x=>`<p>${x}</p>`).join('');
+/* say: who, text ("|" breaks paragraphs), options -> index */
+function say(who,text,opts=['Continue']){
+  return new Promise(res=>{keyAct=null;
+    $('who').textContent=who;$('who').hidden=!who;$('txt').innerHTML=par(text);$('panel').scrollTop=0;hud();
+    const o=opts.map(x=>typeof x==='string'?{t:x}:x);
+    $('opts').innerHTML=o.map((x,i)=>`<button data-i="${i}" ${x.off?'disabled':''} class="${x.gone?'gone':''}">${x.t}</button>`).join('');
+    pickCb=i=>{if(!o[i]||o[i].off)return;pickCb=null;tone(82,.08,'triangle',.14,50);noise(.02,.04,1200);res(i)};
+  });
+}
+$('opts').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b&&pickCb)pickCb(+b.dataset.i)});
+/* choice with effects. x: struck through once this many mutations; m:[lo,hi] shown for that range */
+async function choose(who,text,list){
+  const l=list.filter(o=>(!o.m||(mc()>=o.m[0]&&mc()<=o.m[1]))&&(!o.if||o.if())).map(o=>({...o,off:o.x&&mc()>=o.x,gone:o.x&&mc()>=o.x}));
+  const o=l[await say(who,text,l)];
+  S.trust+=o.trust||0;S.knows+=o.knows||0;S.fed+=o.fed||0;S.amb+=o.amb||0;if(o.set)S.f[o.set]=1;if(o.pic)draw(svg(`<g class="br">${I(o.pic)}</g>`));
+  if(o.r)await say(who,o.r); return o;
+}
+
+/* one big action button, also Space and a tap on the picture */
+function action(label,down,up){
+  $('opts').innerHTML=`<button class="act" id="act">${label}</button>`;
+  const d=e=>{e.preventDefault();down()},u=()=>up&&up();
+  $('act').addEventListener('pointerdown',d);$('stage').onpointerdown=d;window.onpointerup=window.onpointercancel=u;$('act').oncontextmenu=e=>e.preventDefault();
+  keyAct={down,up:u};
+}
+function endAction(){$('stage').onpointerdown=null;window.onpointerup=window.onpointercancel=null;keyAct=null}
+addEventListener('keydown',e=>{
+  if(!$('sheet').hidden){if(e.key==='Escape')$('sheet').hidden=true;return}
+  if(keyAct&&(e.code==='Space'||e.key==='Enter')){e.preventDefault();if(!e.repeat)keyAct.down();return}
+  if(pickCb&&/^[1-9]$/.test(e.key))pickCb(+e.key-1);
+});
+addEventListener('keyup',e=>{if(keyAct&&(e.code==='Space'||e.key==='Enter')){e.preventDefault();keyAct.up()}});
+const wait=t=>new Promise(r=>setTimeout(r,t));
+
+const G_={
+/* knife slides across; cut on the marks */
+cut(k,was){return new Promise(res=>{
+  const marks=k==='teeth'?[140,230,320]:k==='squid'?[212,264,316]:S.n<3?[170,235,300]:[160,215,270,325],done=was?was.done:[],sc=was?was.sc:[];let nick=-1e9;
+  $('who').textContent=k==='teeth'?'Prise them open':'Cut on the marks';$('who').hidden=false;
+  $('txt').innerHTML=par(['bream','squid','stores'].includes(k)?'Press when the blade is over a dashed line. Space works too.':{lid:'The recipe says to wait until it falls asleep.',teeth:'The recipe says to keep the teeth for stock.',fillet:'The recipe says it is easier if you hum.',five:'The recipe says: remove the ring first.',last:'The recipe says: thank it.'}[k]);
+  draw(svg(`<g id="it">${item(k)}${marks.map((m,i)=>`<g id="m${i}">${scr(m,98,m,330,'#0b0a09',9,1.5,1)}${scr(m,98,m,330,'#f1e7cf',3.2,1.7,3,'stroke-dasharray="17 5 9 6"')}</g>`).join('')}<g id="gs">${was?was.gs:''}</g></g>${I(left(),'x="-16"')}<g id="kn">${I(right())}</g>`));
+  done.forEach(i=>$('m'+i).setAttribute('opacity',0));
+  const kn=$('kn'),it=$('it');let live=true,t0=performance.now(),x=100,off=0,drop=0;
+  const sp=(S.n<3?1.25:1.35+S.n*.13)*(has('hands')?.58:1)*(store.easy?.5:1),jit=k==='stores'||S.n<4?0:(S.n-2)*3.4*(store.easy?.4:1);
+  const fr=t=>{if(!live)return;const s=(t-t0)/1000;x=230-168*Math.cos(s*sp);off=jit?Math.sin(s*2.1)*jit+Math.sin(s*7)*jit*.25:0;kn.setAttribute('transform',`translate(${(x-228).toFixed(1)} ${drop>t?16:0})`);it.setAttribute('transform',`translate(${off.toFixed(1)} ${(off*.3).toFixed(1)})`);requestAnimationFrame(fr)};requestAnimationFrame(fr);
+  action(k==='teeth'?'Open':'Cut',()=>{if(!live)return;
+    /* anywhere over the hand that holds the fish. the first touch of the voyage is a warning; after that it's real */
+    if(!S.f.finger&&x<(has('hands')?130:116)){const now=performance.now();
+      if(now-t0<1000||now-nick<600)return;
+      if(!S.f.nick){S.f.nick=1;nick=now;noise(.05,.12,3800);$('txt').innerHTML=par('The blade skips off your fingernail. Close.');return}
+      live=false;endAction();$('act').disabled=true;drop=now+120;kn.setAttribute('transform',`translate(${(x-228).toFixed(1)} 16)`);thock();const gs=$('gs').innerHTML;setTimeout(async()=>{await slip(k,gs);res(await G_.cut(k,{done,sc,gs:$('keep')?.innerHTML??gs}))},260);return}
+    let b=-1,bd=1e9;marks.forEach((m,i)=>{const d=Math.abs(m+off-x);if(!done.includes(i)&&d<bd){bd=d;b=i}});
+    done.push(b);const q=Math.max(0,Math.min(100,112-bd*(has('hands')?1.9:2.7)));sc.push(q);thock();drop=performance.now()+120;const st=$('stage').firstChild;st.classList.remove('hit');void st.getBoundingClientRect();st.classList.add('hit');
+    $('m'+b).setAttribute('opacity',0);const gx=x-off,wet=k!=='stores',ra=q>75?1.6:5;
+    $('gs').insertAdjacentHTML('beforeend',scr(gx,150,gx+rnd(ra),308,'#0b0a09',q>75?8:14,ra,2)+(wet?scr(gx,156,gx+rnd(ra),302,'#8a2720',q>75?3:6,ra,3)+[...Array(S.n<3?7:16+S.n*2)].map(()=>{const a=rnd(1),y=160+Math.random()*150,d=rnd(1)**3*78;return `<path d="M${(gx+d).toFixed(1)} ${y.toFixed(1)}l${(rnd(3)+d*.06).toFixed(1)} ${rnd(3).toFixed(1)} ${rnd(3).toFixed(1)} ${(Math.random()*5).toFixed(1)}z" fill="${a>0?'#7a211b':'#4d1512'}" stroke="#7a211b" stroke-width="${(Math.random()*2.6).toFixed(1)}"/>`}).join(''):''));
+    if(k!=='stores'&&S.n>4)tone(210+done.length*22,.5,'sine',.06,150);
+    $('txt').innerHTML=par((q>85?'Clean.':q>55?'Close enough.':'Ragged.')+(sc.length<marks.length?` ${marks.length-sc.length} to go.`:''));
+    if(sc.length===marks.length){live=false;endAction();$('act').disabled=true;setTimeout(()=>res(sc.reduce((a,c)=>a+c)/sc.length),650)}
+  });
+})},
+/* hold to heat, let go in the band */
+heat(k){return new Promise(res=>{
+  const w=(has('heat')?.24:.115)*(store.easy?1.5:1),lo=.6+Math.random()*(.9-.6-w*.5),hi=Math.min(.985,lo+w),A=v=>(-220+v*260)*Math.PI/180,pt=(v,r)=>`${(230+r*Math.cos(A(v))).toFixed(1)} ${(222+r*Math.sin(A(v))).toFixed(1)}`,arc=(a,b,r)=>`M${pt(a,r)}A${r} ${r} 0 ${(b-a)*260>180?1:0} 1 ${pt(b,r)}`;
+  $('who').textContent='On the heat';$('txt').innerHTML=par(`Hold to cook. Let go when the needle is in the pale band.${has('heat')?'|You turn the pieces with your fingers. It saves time.':''}`);
+  const ticks=[...Array(27)].map((_,i)=>{const a=pt(i/26,164+rnd(2)).split(' '),b=pt(i/26,178+rnd(5)).split(' ');return scr(+a[0],+a[1],+b[0],+b[1],'#91876f',1.6,.8,1)}).join('');
+  const flame=[...Array(26)].map((_,i)=>{const a=i*.2417+rnd(.06),r0=140,r1=r0+14+Math.random()*24;return `<g class="fl" style="animation-delay:-${(Math.random()*.5).toFixed(2)}s">${scr(230+r0*Math.cos(a),226+r0*.93*Math.sin(a),230+r1*Math.cos(a+.09),226+r1*.93*Math.sin(a+.09),S.n>5?'#d9ae12':'#a8382a',3.4,2,2)}</g>`}).join('');
+  draw(svg(`${I('pan')}${flame}<g id="br">${piece(k)}</g><path d="${arc(0,1,171)}" fill="none" stroke="#0b0a09" stroke-width="27" opacity=".8"/>${ticks}<path d="${arc(lo,hi,171)}" fill="none" stroke="#efe4c8" stroke-width="19" stroke-dasharray="5 1.4 9 1 3 1.7"/><g id="nd">${scr(...pt(0,150).split(' ').map(Number),...pt(0,198).split(' ').map(Number),'#c23a2b',7,1.2,3)}</g><g opacity=".5" class="fl">${smoke()}</g>${has('heat')?I(left(),'x="18" y="26"'):''}`));
+  let v=0,vel=0,h=false,st=false,live=true,last=performance.now(),sz;const rate=(.3+S.n*.022)*(store.easy?.55:1);
+  const fin=()=>{if(!live)return;live=false;endAction();G_.side=v<lo?'under':v>hi?'over':'';try{sz&&sz.stop()}catch(e){}const d=v<lo?lo-v:v>hi?v-hi:0,q=d?Math.max(0,88-d*330):100;$('txt').innerHTML=par(q===100?'Perfect. It almost sighs.':v<lo?'A little under.':v>=1?'Burnt.':'A little over.');$('act').disabled=true;setTimeout(()=>res(q),800)};
+  const fr=t=>{if(!live)return;const dt=Math.min(.05,(t-last)/1000);last=t;if(h){vel=Math.min(1.6,vel+dt*.8);v+=dt*rate*(.75+vel*.6)}if(v>=1){v=1}$('nd').setAttribute('transform',`rotate(${v*260} 230 222)`);$('br').setAttribute('opacity',1-Math.min(.8,v*v*.72));if(v>=1)return fin();requestAnimationFrame(fr)};requestAnimationFrame(fr);
+  action('Hold to cook',()=>{if(live&&!st){h=st=true;sz=noise(6,.07,2600);$('act').textContent='Let go!'}},()=>{if(h){h=false;fin()}});
+})}};
+
+/* one careless cut. it stays with you for the rest of the voyage */
+async function slip(k,gs){
+  S.f.finger=1;S.f.fgm=mc()+ext();if(store.save){store.save.f.finger=1;store.save.f.fgm=S.f.fgm;keep()}
+  const spots=[...Array(26)].map(()=>{const a=rnd(1)**3*62,b=rnd(1)**3*46;return scr(112+a,306+b,112+a*1.12+rnd(2),306+b*1.12+rnd(2),Math.random()>.5?'#7a211b':'#5a1713',1+Math.random()*4,1,1)}).join('');
+  const lies=`<g transform="translate(-14 182) rotate(-9 140 140)"><image href="img/fg${S.f.fgm}.webp" width="280" height="280"/></g>`;
+  tone(70,1.8,'sawtooth',.09,38);draw(svg(`${item(k)}<g id="keep">${gs}${spots}</g>${lies}`));const kept=$('keep').innerHTML;
+  await say('The knife slips','It doesn’t hurt. That’s the first thing you notice. You’ve pulled your hand back, and something has stayed behind on the board.');
+  draw(svg(`<g class="br">${hands()}</g>`));noise(.35,.05,1800);
+  await say('Your hand',mc()>1?'You tear a dishcloth into strips and bind what’s left, round and round, down to the wrist. The cloth goes dark at the end, and stops. You’re neat about it. You could be trussing a joint.':'You tear a dishcloth into strips and bind what’s left, round and round, down to the wrist, and pull the knot tight with your teeth. The cloth goes dark at the end, and then it stops.');
+  draw(svg(`<g class="br">${I('fg'+S.f.fgm)}</g>`));
+  await say('Your finger',(has('hands')?'It’s the long one you’d started to be proud of. It’s still moving a little, in no hurry.':'It’s still slightly bent, as if it had been about to point something out.')+(mc()>1?'|Your mouth has filled with water. Not now. People are waiting.':'|You ought to throw it out with the heads and the tails.'),['Put it in your apron pocket']);
+  draw(svg(`<g id="keep">${kept}</g>`));
+}
+/* the day after, and the day after that: it's noon, and there is nothing to eat */
+async function midday(){
+  if(!S.f.finger||S.f.ate||mc()<2)return;
+  const d=Math.min(2,S.f.noon||0),was=I('fg'+(S.f.fgm||0));S.f.noon=d+1;
+  galley();await say('Midday',['Nobody eats at midday any more. There’s nothing in the kitchen you would call food. Your stomach turns over, like something asleep.','Noon again. You’ve been patting your apron pocket all morning, the way a man checks for his keys.','You don’t remember taking it out. It’s noon, and it’s just there, lying across your palm.'][d]);
+  draw(svg(`<g class="br">${was}</g>`));tone(52,1.6,'sine',.2,41);
+  const i=await say('Hunger',['There is still what’s in your pocket. It hasn’t gone off. It hasn’t even gone cold.','It smells of butter. You’ve checked, more than once.','It’s bent a little further than it was. It’s beckoning.'][d],['Go hungry','Have a small midday snack']);
+  if(!i)return void await say('Midday',['You drink a glass of water instead. It tastes of the tap, and the tap tastes of the sea.','You button the pocket shut. It never had a button before.','You put it back. You lick your fingers without thinking, and then you stand very still.'][d]);
+  S.f.ate=1;if(store.save){store.save.f.ate=1;keep()}S.amb=Math.min(100,S.amb+2);
+  draw(svg(I('plate')+`<g transform="translate(-23 -20) scale(1.1)">${was}</g>`));await say('A small midday snack','You put it on a plate and lay out a napkin. You’re not an animal.');
+  noise(.12,.12,500);setTimeout(()=>noise(.1,.1,700),420);setTimeout(()=>noise(.07,.07,420),900);draw(plate());
+  await say('A small midday snack','It tastes of every kitchen you have ever worked in. So this is what they’ve all been trying to tell you.|You leave the nail on the side of the plate. Then you don’t.');
+}
+/* Pim notices. later, Pim notices again */
+async function pimSees(){
+  if(S.f.finger&&!S.f.pimSaw){S.f.pimSaw=1;talk('pim');
+    await choose('Pim','Pim is staring at the bandage on your hand. He counts under his breath, and then he counts again. “Chef. Where’s your finger?”',[
+      {t:'“The knife slipped. I’m all right.”',r:'“You didn’t shout,” says Pim. “I was right here. You didn’t make a sound.”'},
+      {t:'“It’s in my pocket.”',r:'Pim waits for you to laugh. You wait too, to see if you will.'}])}
+  else if(S.f.ate&&!S.f.pimAte){S.f.pimAte=1;talk('pim');
+    await choose('Pim','“You’ve stopped patting your pocket,” says Pim.',[
+      {t:'“I must have lost it.”',r:'“Good,” says Pim, much too quickly. He doesn’t look at your mouth.'},
+      {t:'“I was hungry.”',trust:-1,r:'Pim laughs, because it has to be a joke. He stops before you do.'}])}
+}
+
+const FIN=[['lemon','Lemon'],['butter','Brown butter'],['smoke','Smoke'],['brine','Brine']];
+
+async function cook(o){
+  const night=S.n,ov=S.f['over'+night],late=night>=3;let k=o.item;
+  if(late){
+    const l=[];
+    if(!ov&&!o.only)l.push({t:`Tonight's catch: ${o.nm}`,k:o.item});
+    l.push({t:`${mc()>3?'The grey food':'Clean stores: leek and potato'} (${S.stores} left)`,k:'stores',off:S.stores<1});
+    if(ov||o.only)l.push({t:'Bread and salt',k:'bread'});
+    draw(svg(item(ov||o.only?'stores':o.item)));
+    k=l[await say('What will you cook?',night===3&&!S.f.told?'The guest wants the catch. You still have some honest food in the dry store, but not much, and Pim eats from it too.':o.only?'He asked for something honest.':'The guest is waiting.',l)].k;S.f.told=1;
+  }
+  let q,a=100,b=100,bad=[];
+  for(;;){
+    if(k==='stores')S.stores--;
+    if(k==='bread'){draw(plate('bread'));q=30;await say('Bread and salt','There is always bread and salt.');break}
+    G_.side='';a=await G_.cut(k);b=await G_.heat(k);
+    draw(plate(k));const know=has('teeth');
+    const i=await say('To finish',`<em>${o.hint}</em>${know?'|Your second row of teeth aches for one of these.':''}`,FIN.map(f=>({t:f[1]+(know&&f[0]===o.want?' (this one)':'')})));
+    draw(plate(k,FIN[i][0]));const c=FIN[i][0]===o.want?100:35;q=(a+b+c)/3;
+    bad=[];if(a<55)bad.push('rag');if(b<60)bad.push(G_.side==='over'?'burnt':'raw');
+    if(!bad.length)break;
+    const w=bad.map(x=>({rag:'The cuts are ragged. You can see where the knife went looking.',burnt:'It’s burnt. The black goes a long way in.',raw:late&&k!=='stores'?'It isn’t cooked through. The middle is still warm in the wrong way.':'It’s raw in the middle.'})[x]).join(' ');
+    if(!await say('You look at the plate',w,['Serve it anyway',{t:`Throw it away and start again from the stores (${S.stores} left)`,off:S.stores<1}]))break;
+    if(late)k='stores';else S.stores--;hud();
+  }
+  const odd=late&&k!=='stores'&&k!=='bread';
+  if(late)S[odd?'strange':'clean']++;
+  const gain=q*(odd?.08:.05);S.amb=Math.min(100,S.amb+gain);S.lastq=q;hud();bell();
+  await say(bad.length?(q>40?'Rough':'Poor'):q>84?'Superb':q>62?'Good':q>40?'Rough':'Poor',`You ring the bell. ${gain>=6?'You can hear the dining room go quiet.':gain>3?'The plate goes out.':'The plate goes out quickly, before you can look at it.'}`,['Serve']);
+  talk(o.who);await say(PEOPLE[o.who]?.nm||'The guest at nine',late&&!odd?o.clean:q>62&&!bad.length?o.good:o.bad);
+  if(k!=='bread')await aftermath(o,k,odd,bad,(a+b)/2,q);
+  if(!odd&&o.gift){S.f[o.gift]=1;S.knows++}
+  return odd;
+}
+
+/* what a bad plate does. every mistake goes somewhere */
+const spat=(x,y,n,w)=>[...Array(n)].map(()=>{const a=rnd(1)**3*w,b=rnd(1)**3*w*.7;return scr(x+a,y+b,x+a*1.12+rnd(2),y+b*1.12+rnd(2),Math.random()>.5?'#7a211b':'#5a1713',1+Math.random()*4,1,1)}).join('');
+async function aftermath(o,k,odd,bad,tech,q){
+  const nm=o.who==='nine'?'The guest at nine':PEOPLE[o.who].nm,f=bad[Math.floor(Math.random()*bad.length)];
+  if(f){S.amb=Math.max(0,S.amb-4);
+    if(f==='rag'&&!odd){draw(svg(I('plate')+scr(176,262,286,206,'#efe6cf',4,1.6,3)+spat(262,226,22,60)));tone(190,.3,'sawtooth',.05,120);
+      await say('Something in it',`There’s a cough from the dining room, and then a longer one. ${o.who==='tomas'?'“It’s all right,” Tomas Bell is saying to somebody. “Don’t pull.”':`${nm} has two fingers in ${o.who==='hal'?'his':'her'} mouth, right to the knuckle.`}|It comes out slowly: ${{bream:'a bone as long as a darning needle',squid:'a black curve of beak'}[k]||'a long splinter of your chopping board'}. It’s laid on the edge of the plate, for you to see. A good deal comes out after it.`)}
+    else if(f==='rag'){S.f.loose=S.n;draw(svg(`<g opacity=".55">${I('galley'+S.n)}</g>${[...Array(30)].map((_,i)=>{const t=i/29,x=70+t*236,y=424-34*t+9*Math.sin(t*9);return spat(x,y,2,9)+(i%2?scr(x-7,y+rnd(3),x+6+rnd(5),y+rnd(3),i%4?'#5a1713':'#7a211b',1+Math.random()*3.4,1.6,1):'')}).join('')}<svg x="288" y="346" width="58" height="66" viewBox="196 182 66 100">${piece(k)}</svg>`));noise(.5,.05,700);
+      await say('One piece short','You cut it badly, and things that are cut badly don’t know to stop.|When you clear the plate, there’s less on it than there should be, and nobody ate the difference. Something small and wet drags itself past your shoe, toward the dry store.')}
+    else if(f==='raw'&&!odd){S.lost+=1;galley();noise(1.2,.05,300);
+      await say('By midnight','You can hear it through the pipes: someone being ill, for hours, and then someone not being ill.|In the morning Mr. Dole draws a line through a name. He uses a ruler.')}
+    else if(f==='raw'){S.lost+=5;const w=o.who==='nine'?'nine':WORSE[face(o.who)]||face(o.who);draw(svg(`<g class="br">${I(w)}</g>`));tone(58,2.2,'sawtooth',.09,44);
+      await say('It wasn’t finished',o.who==='nine'?'The guest at nine sets down its fork. “This one is still awake,” it says. All over the ship, doors open. Then, one at a time, they close.':`${nm} stops chewing, lays a hand flat on ${o.who==='voss'||o.who==='cor'?'her':'his'} stomach, and listens. Something in there has not been cooked enough to be only food.|Somewhere below, a door opens. Then the one next to it. There are ${aboard()} aboard now.`)}
+    else{draw(svg(I('plate')+piece(k,'style="filter:brightness(.2)"')+smoke()));
+      await say('Sent back',odd?`The plate comes back with one bite gone. ${nm} has followed it, as far as the pass, to speak to what’s on it.|“I’m so sorry,” ${o.who==='nine'?'it says':o.who==='voss'||o.who==='cor'?'she says':'he says'}, very tenderly, to the plate. “You deserved so much better than this.”`:'The plate comes back untouched and black. Whoever carried it has scraped the word <em>NO</em> into it with a fork.')}
+    hud()}
+  if(tech<45)await complaint();
+  else if(q>84&&!bad.length&&S.comp>0){S.comp--;hud();talk('dole');await say('Mr. Dole, purser','“They liked that one.” He licks his pencil and crosses out a complaint. He does it slowly, so that you’ll be grateful.')}
+}
+async function complaint(){
+  S.comp++;hud();talk('dole');tone(98,1.4,'triangle',.16,92);
+  await say('Mr. Dole, purser',[,'“There’s been a complaint, chef. Just the one.” He writes it in the book. “The captain collects them. He stops at five.”','“That’s two. The captain asked me what the last chef did differently.” Mr. Dole thinks about it. “Nothing, I told him. Nothing at all.”','“Three. He’s not angry. He’s stopped the boy’s plate, that’s all, till you’re paying attention.” He looks past you, at Pim. “Growing lad, too.”','Mr. Dole has brought a tape measure. He runs it from your shoulder to your hip, and then along each arm. “Four,” he says, writing. “It’s nothing. It’s only for the crate.”','“Five,” says Mr. Dole, and closes the book. Behind him there are more people in the corridor than there’s room for. “Bring the apron, would you? It’ll need to fit someone.”'][Math.min(5,S.comp)]);
+  if(S.comp===3)S.f.noMeal=1;if(S.comp>=5)S.out=1;
+}
+
+/* ---------- script ---------- */
+const MENU=['Bream, sharp or rich','Squid, from the sea','That which sleeps','That which bites','That which is warm','That which was promised','&nbsp;'];
+function openMenu(){$('card').innerHTML=`<svg viewBox="0 0 80 60" width="76" aria-hidden="true"><path d="M40 56V24M40 24C40 6 16 4 14 18s18 14 26 6M40 24c0-14 14-20 24-14M28 44c8 6 16 6 24 0" fill="none" stroke="#1d1400" stroke-width="5" stroke-linecap="round"/><circle cx="66" cy="26" r="4" fill="#1d1400"/></svg><h2>Table nine</h2><ol>${MENU.map((m,i)=>`<li class="${i+1<S.n||S.n===2&&i<2?'done':''}">${i===6&&S.n===7?'Chef’s choice':m}</li>`).join('')}</ol><button id="cl">Put it away</button>`;$('sheet').hidden=false;$('cl').onclick=()=>{$('sheet').hidden=true;$('sheet').dispatchEvent(new Event('shut'))};$('cl').focus()}
+const NIGHTS=[,
+{t:'Fair weather',item:'bream',dole:"First night out of harbour, chef. Two hundred and twelve aboard, and every one of them hungry.",
+ look:"Bream, landed this morning. One of them is still opening and closing its mouth, without hurry, as if it were counting.|Behind you Pim, the new dishwasher, is scrubbing at a stain that was here before either of you. Pim is nineteen. You got him this job.",
+ orders:[
+ {who:'voss',item:'bream',say:"Table four. My husband will have whatever I'm having, he always does. The bream, please, and could I have it without capers? Something sharp instead.",
+  o:[{t:'“No capers. You have my word.”',r:'“Good. The last one argued.”'},{t:'“The capers are the best part.”',r:'“Then you may enjoy them, chef. In the kitchen.”'}],
+  want:'lemon',hint:'“Something sharp instead.”',good:'“Aurel says it’s wonderful. He would have told you himself, eventually.” Beside her a mild man checks his watch, and then checks it again.',bad:'“It’s perfectly nice,” she says, which you both understand.'},
+ {who:'hal',item:'bream',say:"Forty years on the trawlers, me. I've gutted more bream than you've had breakfasts.|He leans in at the pass. There's a blue anchor on the side of his neck, gone soft with age. It moves when he swallows. “Fry it rich, the way my mother did.”",
+  o:[{t:'“You should be back here instead of me.”',r:'“I’d eat the stock.”'},{t:'“Any advice for me?”',r:'“Aye. Look at the eyes. The eyes tell you if it’s fish.”'}],
+  want:'butter',hint:'“Fry it rich, the way my mother did.”',good:'He eats the whole thing without a word, then mops the plate with bread. “That’s her,” he says. “That’s her exactly.”',bad:'“She’d have hit me with the pan,” he says kindly.'}],
+ meal:0,pim:"“Do chefs always eat standing up?” Pim has laid two places on an upturned crate. “There’s a critic aboard, you know. Ines Corvane. She sent back the <em>bread</em>.”",
+ po:[{t:'Sit down and eat with him',trust:1,r:'You sit. The potatoes are good. Pim does an impression of the bread being told the news.'},{t:'“Pans first, Pim.”',r:'“Yes, chef.” He clears the second plate away.'}]},
+{t:'Flat calm',item:'squid',dole:"Not a breath of wind, chef. You can hear people chewing. Two hundred and eleven tonight. Somebody must have missed the boat.",
+ look:"Good squid, very cold. You move to the left, and the eye moves to the left. You decide that’s just squid.",
+ orders:[
+ {who:'tomas',item:'squid',say:"Could you do something for my wife? Lise hasn't left the cabin since the harbour. We're on our honeymoon.|He turns his ring: two strands of gold, twisted like rope. “She has the other one. She likes food that tastes of a bonfire.”",
+  o:[{t:'“I’ll have a tray sent up, with a flower on it.”',r:'“You’re kind. She’ll want to meet you.”'},{t:'“She’d feel better in the dining room.”',r:'“She says there’s too much light in it.”'}],
+  want:'smoke',hint:'“She likes food that tastes of a bonfire.”',good:'The tray comes back empty, with a note: “Thank you. I could hear it was good.”',bad:'The tray comes back half full. The flower is gone.'},
+ {who:'cor',item:'squid',say:"I don't send compliments to kitchens. I send corrections. The squid. Make it taste of the sea, if you've met.",
+  o:[{t:'“You’ll change your mind by Friday.”',amb:3,r:'“People do keep promising me that.”'},{t:'“Yes, madam.”',r:'She has already looked away.'}],
+  want:'brine',hint:'“Make it taste of the sea, if you’ve met.”',good:'She eats half and writes down one word. You can’t read it from the pass. You think about it for an hour.',bad:'She moves the plate four inches away and does not look at it again.'}],
+ meal:0,pre:'There’s a clatter behind you, and a hiss, and then a sound you have never heard a person make. Pim has fallen against the oven door. It took a moment for the skin to let go.',pw:'Pim’s wrist',
+ pim:'“Is it bad?” Pim holds it out to you with his face turned away.|The edge of the door has left a neat red crescent, like a small moon. The rim has gone black and started to lift. Underneath it’s wet, and it’s moving a little with the pulse. It smells like dinner.',
+ po:[{t:'Hold it under cold water, then bandage it slowly',trust:2,set:'burn',pic:'burnb',r:'“You’re good at this,” Pim says, trying not to cry. “It’ll be a great scar. I’ll tell people it was a shark.”'},{t:'Throw him a tea towel',set:'burn',pic:'burnb',r:'“It’s fine,” Pim says. He wraps it himself, one-handed. Some of it comes away with the towel.'}]},
+{t:'Swell',item:'lid',nm:'the sleeping bream',dole:"Nets came up full, chef. Which is lovely. Only nobody put the nets out. We'd just been throwing chum.” He seems fond of the word. “Funny, that. It means a friend, as well.",
+ look:"They look like bream. You lift one to the light.|It closes its eyes.",gill:'',
+ orders:[
+ {who:'voss',item:'lid',say:"The same as last night, please. The one that slept on the fork.|You have never served her that. “Sharp, as always.”",
+  o:[{t:'“I’ve never made that dish.”',r:'“Haven’t you? Aurel was so sure.” Her husband winds his watch. It isn’t ticking.'},{t:'“Of course, Mrs. Voss.”',r:'“There. I told Aurel you’d remember.”'}],
+  want:'lemon',hint:'“Sharp, as always.”',good:'She closes her eyes when she tastes it. So, on the plate, does what’s left.',bad:'“A little restless,” she says, pressing it flat with her fork.',clean:'“Potato,” says Mrs. Voss. “How brave of you.” Aurel eats his quickly, like a man let off something.'},
+ {who:'hal',item:'lid',say:"I know every fish in this water, chef.|He looks past you at the crate for a long time. “That isn’t one.”",
+  o:[{t:'“Then don’t eat it. And lock your door tonight.”',set:'warnHal',r:'“Right,” he says quietly. “Door locked.” Then: “God help me, though, it smells like home. Rich, if you’re doing it.”'},{t:'“It’s a local variety.”',r:'“Local to what?” But he is already unfolding his napkin. “Rich, then. Like hers.”'}],
+  want:'butter',hint:'He wants it rich, like his mother’s.',good:'He weeps while he eats. He doesn’t seem to notice he’s doing it.',bad:'He chews for a very long time. “It’s still chewing back,” he says.',clean:'He looks at the leek, then at you, and nods once. It’s the nod of a man who has been thrown a rope.'},
+ {who:'cor',item:'lid',say:"Who is cooking tonight? Not the name. I mean, what's come over them? Bring me that. A little burnt, as if someone left in a hurry.",
+  o:[{t:'“It’s the same chef, madam.”',r:'“No,” she says, interested. “I don’t think it is.”'},{t:'“I told you Friday.”',amb:3,r:'It is the first time you have seen her smile. There are slightly too many teeth in it.'}],
+  want:'smoke',hint:'“A little burnt, as if someone left in a hurry.”',good:'She finishes the plate and asks for the pan.',bad:'“So close,” she says, and grips the table. “So close. Again tomorrow.”',clean:'“Oh,” says Corvane, disappointed. “It’s only food.”'}],
+ meal:1,pim:"“That fish blinked at me,” Pim says. “Tell me it didn’t.”",
+ po:[{t:'“It did. Eat nothing from the crates.”',trust:1,knows:1,r:'Pim lets out a long breath. “Good. I mean, terrible. But good. I thought it was me.”'},{t:'“It’s been a long shift. Go to bed.”',r:'“Yes, chef.” He goes, but he takes a lamp.'},{t:'“Fish don’t have eyelids, Pim.”',trust:-1,r:'“I know they don’t,” says Pim. “That’s what I’m <em>saying</em>.”'}],
+ taste:'hands',tt:'A sliver is left on the board. You have tasted everything you ever served. That’s the job.',
+ ty:'It tastes like the first meal you were ever proud of.|All night your fingers ache. By morning there’s a new one on each hand, out past the little finger, already as long as the rest. The others have grown a joint to keep it company. Honestly, they’re better for it.',tg:'An extra finger on each hand. The knife is slower and steadier.'},
+{t:'No stars',item:'teeth',nm:'the mussels',dole:"One hundred and eighty-eight for dinner. Don't look at me like that, chef, I only count them.",
+ look:"You prise a mussel open. Set in the pearl, quite firmly, is a molar with a small silver filling.|In the dry store, something has been at the potatoes. The roots have fingernails. You throw a sack overboard.",lose:1,
+ orders:[
+ {who:'tomas',item:'teeth',say:"Lise is so much better. She's been singing. I hear her through the wall.|He frowns. “It’s the outside wall. Anyway, she only wants things that taste of the sea now.”",
+  o:[{t:'“Can I see her?”',r:'“She says you will.”'},{t:'“Get off at the next port. Both of you.”',r:'“Port,” says Tomas, as if trying the word on. “Port.” It doesn’t seem to fit.'}],
+  want:'brine',hint:'“She only wants things that taste of the sea now.”',good:'He carries the tray up himself. The stairs are wet before he reaches them.',bad:'“She’ll be hungry again,” he says, and for a moment he looks frightened.',clean:'“She won’t touch this,” he says. He eats it himself, standing up, all of it, and some colour comes back into his face.'},
+ {who:'voss',item:'teeth',say:"Only me tonight. Aurel went down to look at the kitchens, he was so curious. Did you meet?|She touches her stomach. “Something rich, please. I feel I’m eating for two.”",
+  o:[{t:'“I haven’t seen him. When did he leave?”',r:'“At the second sitting.”|There is only one sitting.'},{t:'“I’ll look for him.”',m:[0,1],r:'“There’s no need to look, dear. Just keep your eyes open.”'},{t:'“He passed through.”',m:[1,4],r:'“I hoped he would.”'}],
+  want:'butter',hint:'“Something rich, please.”',good:'“There,” she says, patting her mouth. “You’ve got his sense of humour.”',bad:'She takes something small out of her mouth, looks at it, and puts it in her handbag.',clean:'“You’re shy,” says Mrs. Voss. “He was shy, too, at first.”'},
+ {who:'cor',item:'teeth',say:"I've reviewed four hundred kitchens. Last night I wept on the fork. Tell me what it is, and make it sharp enough to wake me.",
+  o:[{t:'“I don’t know what it is. That’s the truth.”',r:'“Then don’t find out,” she says. “You’ll only start to be careful.”'},{t:'“A house secret.”',amb:4,r:'She writes it down and underlines it twice. She has spelled your name correctly for the first time.'}],
+  want:'lemon',hint:'“Sharp enough to wake me.”',good:'She stands up. She applauds, alone, for some time.',bad:'“You’re holding back,” she says. “Why would you hold back from me?”',clean:'She stares at the potato as if it had said something cruel.'}],
+ meal:1,pim:'“I counted plates. A hundred and eighty-eight went out.” Pim lowers his voice. “There’s maybe a hundred and sixty people in there, chef.”',
+ pim2:' He looks at your hands, then at the wall. “Are you all right?”',
+ po:[{t:'“Count people from now on. Write it down and show me.”',trust:1,knows:1,r:'Pim shows you a notebook. He’s already started.'},{t:'“Plates break, Pim.”',r:'“Not into people,” says Pim, very quietly.'},{t:'“Never better. Watch how I hold the knife.”',m:[1,4],trust:-1,r:'He watches. He stays near the door while he does.'}],
+ taste:'heat',tt:'One mussel left in the pan. You don’t need to know. You just need to know if it’s seasoned.',
+ ty:'It bites down first. Then it’s the best thing you have ever put in your mouth.|Later you rest your palm on the hob to think. You notice the smell long before you notice the heat.',tg:'You no longer feel the pan. The band on the heat dial is twice as wide.'},
+{t:'Warm',item:'fillet',nm:'the warm fillet',dole:"One hundred and thirty-one. Lovely quiet ship, isn't it? They hardly take the stairs at all now.",
+ look:()=>S.f.warnHal?'One large fillet, wrapped in linen. It’s warm. It has freckles, and a pale band across it where the sun never reached.|Aurel Voss was always checking his watch.':'One large fillet, wrapped in linen. It’s warm. It has freckles, and a blue mark gone soft with age.|It’s an anchor. Halvorsen’s table is laid for nobody.',over:1,
+ orders:[
+ {who:'cor',item:'fillet',say:"I've cancelled my other appointments. All of them, everywhere.|She leans in. “Tell me, chef. Was it calm when you did it? It tastes calm. Something rich tonight.”",
+  o:[{t:'“What do you think you’re eating?”',r:'“My best review,” says Corvane.'},{t:'“It never felt a thing.”',m:[1,4],amb:4,r:'“I knew it.” She shivers with pleasure. “I <em>knew</em> it.”'},{t:'“Stop eating. Please. All of you.”',x:2,trust:1,r:'The dining room turns to look at you, politely. Then, one after another, a hundred and thirty-one people ask for a larger portion.'}],
+  want:'butter',hint:'“Something rich tonight.”',good:'She writes one line, tears it out and pins it to your apron: <em>I have nothing further to compare it to.</em>',bad:'“Don’t rush them, chef,” she says gently. “They can tell.”',clean:'She pushes the plate back. “I’ll wait,” she says. “I’m very good at waiting now.”'},
+ {who:'voss',item:'fillet',say:"I found Aurel, you know. He was wonderful.|She holds up her empty plate. She’s wearing his watch. “Is there more? Make it sharp. He never could stand it sharp.”",
+  o:[{t:'“I’m so sorry, Mrs. Voss.”',r:'“Whatever for? Forty years, and this is the first time he’s agreed with me.”'},{t:'“There’s always more.”',m:[1,4],amb:3,r:'“That’s what I love about a cruise.”'}],
+  want:'lemon',hint:'“Make it sharp.”',good:'She eats slowly, holding the hand of nobody at all.',bad:'“He’s sulking,” she tells you.',clean:'“No,” she says, and for one second her eyes are clear and horrified. “No, that isn’t him.” Then she smiles again.'},
+ {who:'hal',item:'fillet',nm:'the warm fillet',only:1,if:()=>S.f.warnHal,w:0,say:"Still here, chef. Something knocks every night. It does my voice very well.|His hands are shaking. “Something honest, if there’s any left. Cooked over smoke, like on deck.”",
+  o:[{t:'“How do I get someone off this ship?”',r:'“Feed me first. Then I’ll tell you about Boat Four.”'},{t:'“You should have stayed locked in.”',r:'“A man gets hungry. That’s what it’s counting on.”'}],
+  want:'smoke',gift:'boat',hint:'“Cooked over smoke, like on deck.”',good:'',bad:'',clean:'“That’s real food,” he says, and laughs until he has to sit down. Then he leans in. “Boat Four. I’ve greased the winch. It takes two. It doesn’t have to be you.”'}],
+ meal:1,pim:"Pim is holding the yellow card. “I read your menu,” he says. “It’s got seven courses. The last one’s blank.”",
+ po:[{t:'Tell him everything',trust:1,knows:1,r:'You tell him. It takes a while. When you finish, Pim says, “All right,” and washes every knife in the kitchen, and hides one.'},{t:'“Stay out of my things.”',trust:-1,r:'He puts the card down as if it were hot. There’s a faint yellow mark on his thumb.'},{t:'“Would you like to learn the sixth?”',m:[1,4],trust:1,fed:1,r:'Something moves behind Pim’s face, and settles. “Yes, chef,” he says. “I’ve been wanting you to ask.”'}],
+ taste:'teeth',tt:'You’ve started leaving a piece aside for yourself. It’s easier than deciding.',
+ ty:'You don’t remember swallowing.|In the mirror there is a second row coming in behind the first. They ache whenever somebody nearby is hungry, and they ache for exactly what that person wants.',tg:'A second row of teeth. You can taste which finish each guest wants.'},
+{t:'Second sitting',item:'five',nm:'the starfish',dole:"Forty for dinner. They've asked to be seated together. They've asked if they might be seated <em>closer</em> together.",
+ look:"Five-armed, pale, soft as a glove. A starfish, you decide.|Starfish do not wear rings. This one does: two strands of gold, twisted like rope.",ring:1,
+ orders:[
+ {who:'tomas',item:'five',say:"Is she coming to dinner? She said tonight. She said to look for her ring.|He’s laid a place for her. “Like a bonfire, chef. The way she used to like it.”",
+  o:[{t:'Put the ring in his hand',if:()=>S.f.ring,r:'He slides it on beside his own. “Oh,” he says, after a while. “Then I’d like to eat with her, please.”'},{t:'“She’s on her way, Tomas.”',r:'“I can hear her,” he says happily. So can everyone in the room.'},{t:'“Go up on deck. Don’t come back to this table.”',x:2,set:'tomas',r:'He looks at the empty chair for a long time. Then he stands, and pushes it in, and goes. It’s the first time anyone has left the dining room hungry.'}],
+  want:'smoke',hint:'“Like a bonfire. The way she used to like it.”',good:'“To us,” says Tomas Bell, raising his fork.',bad:'“She’s nervous,” he tells you. “She’s never liked being looked at.”',clean:'“She’ll be so late,” he says to the potato. He sounds, very faintly, relieved.'},
+ {who:'nine',item:'five',say:"There is no table nine. The guest at table nine is waiting.|“You have kept to the menu,” it says. “As it comes, please. From the sea.”",
+  o:[{t:'“Take off the mask.”',r:'“I am not wearing one.”'},{t:'“What is the seventh course?”',r:'“You have been preparing it all week.”'},{t:'“Who are you?”',r:'“The second sitting.”'}],
+  want:'brine',hint:'“As it comes, please. From the sea.”',good:'The face does not move. The plate is empty. In the dining room, forty people swallow.',bad:'The face does not move. The plate is empty. “You will do better,” it says. It isn’t encouragement.',clean:'It turns the plate a quarter turn. “You are still in there,” it says. “How tiring for you.”'}],
+ meal:1,pim:'',po:[],
+ taste:'gills',tt:'You don’t ask yourself any more. You just notice that your mouth is already open.',
+ ty:'It tastes of being waited for.|Your wrists itch, and open, and close. After that you can hear the crates. They aren’t frightened. They’re reciting their table numbers.',tg:'Gills. You can hear the delivery.'},
+{t:'The seventh course',item:'last',nm:'the seventh course'}];
+
+async function staffMeal(){
+  if(S.f.noMeal){S.f.noMeal=0;draw(plate());const i=await say('Staff meal','By order of the captain, there’s no plate for Pim tonight. Pim says he isn’t hungry. He says it to the wall.',['Let him go to bed',{t:`Feed him in secret from the stores (${S.stores} left)`,off:S.stores<1}]);
+    if(i){S.stores--;S.trust++;draw(plate('stores'));await say('Staff meal','He eats it in the cold room with the light off. You stand outside and cough when anyone comes.')}
+    else{S.trust--;await say('Staff meal','In the night you hear him in the kitchen, very quietly, licking the pans.')}
+    return}
+  draw(plate());
+  const strange=NIGHTS[S.n].nm;
+  const i=await say('Staff meal',S.n===3?'Service is over. You always cook one plate for Pim. What goes on it?':'One plate for Pim.',[{t:`${mc()>3?'The grey food':'Clean stores'} (${S.stores} left)`,off:S.stores<1},{t:S.f['over'+S.n]?'Bread and salt':`Leftovers of ${strange}`}]);
+  if(i===0){S.stores--;draw(plate('stores'));await say('Staff meal',['Leek and potato, fried in the last good butter. It smells like a kitchen.','You cook it plain. Your hands find it dull work.','You pick the roots off carefully. It’s still food. You check twice.','The last of it, or close. You stand over the pan so nothing else can get in.'][S.n-3])}
+  else if(S.f['over'+S.n]){draw(plate('bread'));await say('Staff meal','Bread and salt. Pim tears it in half and gives you the bigger piece.')}
+  else{S.fed++;draw(plate(NIGHTS[S.n].item));await say('Staff meal',['You flake it so the eyes don’t show. Pim says it’s the best thing he’s ever eaten.','Pim cleans the plate and sits looking at it. “Is there any more?”','“I dreamed about this,” says Pim, before you’ve said what it is.','Pim eats with his hands. He seems to have a great deal of hand.'][S.n-3])}
+}
+function fateOf(){return S.fed>=3&&S.trust>=2?'apprentice':S.knows>=2&&S.fed<=1&&S.trust>=4?'boat':S.knows>=2?'mutineer':'delivery'}
+
+async function pimSixth(){
+  const f=fateOf();
+  if(f==='boat'){talk('pim');
+    const o=await choose('Pim','Pim is wearing a lifejacket over his apron. “Boat Four,” he whispers. “I’ve done the winch. There’s room for two.”',[
+      {t:'“Go. Don’t look at my hands. Just go.”',k:'go',r:'He hugs you anyway, hands and all. Then there’s the squeal of the winch, and the splash, and after that only one set of footsteps in the kitchen.'},
+      {t:'“I’m coming with you.”',x:1,k:'both'},{t:'“Stay. I can’t do tomorrow alone.”',k:'stay',r:'Pim looks at the sea, then at you. He takes off the lifejacket and folds it. “Yes, chef.”'}]);
+    if(o.k==='both')return 'BOAT';S.fate=o.k==='go'?'escaped':'delivery'}
+  else if(f==='apprentice'){S.fate=f;talk('pim');await say('Pim','“Watch, chef.” Pim takes the knife from you. His fingers fold around the handle, and then around it again.|The cut is perfect. It’s better than yours. He looks up, shining, for you to say so.');await choose('Pim','“Was it good?”',[{t:'“It was perfect.”',amb:2,r:'You have never seen anyone so happy.'},{t:'“I’m sorry, Pim.”',r:'“What for?” says Pim, and means it.'}])}
+  else if(f==='mutineer'){S.fate=f;talk('pim');await say('Pim','“Could you get the butter, chef?” says Pim. You step into the cold room. The door closes behind you, and the bolt goes across.|“I’m sorry,” says the door. “I kept a list. I kept showing people. You’re the only one who believed it, and you kept <em>cooking</em>.”');await say('The cold room','He lets you out at dawn, grey with crying. The gas line is cut through all but its last inch.|“One more service, or none,” says Pim. “I can’t do it to you. You have to say.”')}
+  else{S.fate=f;galley();await say('After service','The pans aren’t washed. Pim’s apron is on its hook, folded, which he never does.|You call twice. Somewhere below, something practises answering.')}
+}
+
+async function night(){
+  const N=NIGHTS[S.n];store.save=JSON.parse(JSON.stringify(S));keep();
+  $('app').className='';paint();mood();heart();hud();preload();
+  await midday();
+  if(S.n===7)return last();
+  galley();bell();
+  await say(`Night ${S.n}: ${N.t}`,S.n===1?'The galley hasn’t been cleaned since the last chef left. Nobody will tell you when that was. You tie on his apron.':S.lastq>70&&S.n>2?'Word has gone round about last night. Someone has left flowers at the galley door. They’re damp.':S.n>4?'You wake already standing at the counter.':'You tie your apron.');
+  talk('dole');await say('Mr. Dole, purser',spoken(N.dole)+(S.lost?`|He looks at the book again. “${aboard()}, I should say. Something disagreed with them.”`:''));
+  if(N.lose)S.stores=Math.max(0,S.stores-1);
+  crate(N.item);const look=typeof N.look==='function'?N.look():N.look;
+  if(N.over){const i=await say('The delivery',look,['Take it to the board',{t:'Throw it overboard',off:mc()>=3,gone:mc()>=3}]);if(i){S.f['over'+S.n]=1;S.trust++;await say('The delivery','It’s heavier than it should be. It floats longer than it should, too. Pim, at the sink, watches you do it and says nothing, and stands a little closer.|Tonight you have only the stores.')}}
+  else if(N.ring){const i=await say('The delivery',look,['Take the ring off and keep it','Leave it on. The recipe will deal with it.']);if(!i)S.f.ring=1}
+  else await say('The delivery',look);
+  for(const o of N.orders){if(o.if&&!o.if())continue;if(!o.nm)o.nm=N.nm;
+    talk(o.who);await choose(PEOPLE[o.who]?.nm||'The guest at nine',o.who==='nine'?o.say:spoken(o.say),o.o);await cook(o);if(S.out)return ending('replaced')}
+  if(S.f.loose===S.n&&S.stores>0){S.stores--;hud();galley();noise(.7,.05,900);await say('The dry store','There’s a hole in the potato sack. It’s been made from the inside.|Whatever got away from you tonight has eaten its share, and it’s still in there somewhere. You can hear it being full.')}
+  if(S.n===2){S.f.burn=1}
+  await pimSees();
+  if(N.meal)await staffMeal();
+  if(S.n===6){if(await pimSixth()==='BOAT')return ending('boat')}
+  else{talk('pim');if(N.pre){tone(740,.7,'sawtooth',.05,300);noise(1.6,.09,3200);await say('Pim',N.pre);draw(svg(`<g class="br">${I('burn')}</g>`));noise(2.4,.035,4200)}
+    await choose(N.pw||'Pim',N.pim+(N.pim2&&mc()?N.pim2:''),N.po)}
+  if(S.n===2){S.f.menu=1;hud();galley(`<g transform="rotate(-7 230 370)"><path d="M168 318l58 3 62-4 5 48-3 60-57-3-63 4-3-51z" fill="#d9ae12"/>${[344,362,380,398].map((y,i)=>scr(186,y,274-i*9,y+rnd(2),'#1a1202',2.2,1.6,2)).join('')}</g>`);tone(98,2.4,'triangle',.2);await say('Table nine','Someone has left a card on the pass. It’s a tasting menu, handwritten, on yellow stock. The first two courses are exactly what you’ve cooked.|There is no table nine.',['Read it']);openMenu();await new Promise(r=>$('sheet').addEventListener('shut',r,{once:true}));await say('Table nine','You should throw it away. You prop it over the stove, where you can see it.')}
+  if(N.taste&&!S.f['over'+S.n]){draw(svg(I('plate','opacity=".5"')+`<g transform="translate(-115 -100) scale(1.5)">${piece(N.item)}</g>`));
+    const i=await say('The last piece',N.tt,['Taste it','Throw it away']);
+    if(i===0){S.muts.push(N.taste);S.trust--;tone(73,2.6,'sawtooth',.09,55);draw(svg(`<g class="br">${hands()}</g>`));await say('By morning',N.ty+(S.f.finger&&N.taste==='hands'?'|Nothing has grown back where the missing one was. It just isn’t missed.':''));await say('Your hands',`<em>${N.tg}</em>`)}
+    else await say('The last piece',['You scrape it into the sea. The sea comes up a little to meet it.','You throw it out. You’re hungry in a way that has nothing to do with food.','You throw it out. It takes you three tries to open your hand.','You throw it out. All down the ship, forty people sigh.'][S.n-3])}
+  S.n++;return night();
+}
+
+async function last(){
+  galley();tone(65,3,'triangle',.2);
+  await say('Night 7: The seventh course','The sea outside is yellow, and very still. There are towers on the far side of it. The nine who are left have put on their best clothes.');
+  if(S.fate==='apprentice'){talk('pim');await say('Pim','“I’ve sharpened everything,” says Pim. “I’ve done the sauces. I’ve told them we’re ready. Are we ready, chef?”')}
+  else if(S.fate==='mutineer'){talk('pim');await say('Pim','Pim stands by the gas line with the hidden knife. “Just say,” he tells you. “Please just say.”')}
+  crate('last');
+  await say('The delivery',(S.fate==='delivery'?'One crate. What’s inside is pale and crowned and very peaceful. Low on its side is an old burn, a neat crescent, like a small moon.':'One crate. What’s inside is pale and crowned and very peaceful. The label has your name on it. It’s your handwriting.')+(has('gills')?`|You can hear it. It’s saying, ${S.fate==='delivery'?'over and over, “Yes, chef.”':'in your voice, “Table nine. Table nine.”'}`:''));
+  const can=mc()<=2||S.fate==='mutineer'||(S.fate==='escaped'&&mc()<=3);
+  const l=[{t:'Cook the seventh course',k:'shore'}];if(mc()>=3||S.f.ate)l.push({t:'You are the seventh course',k:'self'});
+  l.push({t:'Put out every flame. Nobody eats tonight.',k:'empty',off:!can,gone:!can});
+  const k=l[await say('The seventh course','Nine plates are warming. On the menu, the blank line is no longer blank. It says: <em>Chef’s choice.</em>',l)].k;
+  if(k==='shore'){const a=await G_.cut('last'),b=await G_.heat('last');S.amb=Math.min(100,S.amb+(a+b)/20);const poor=(a+b)/2<45;S.f.eight=poor?1:0;draw(plate('last'));bell();await say('Chef’s choice','You carry the plates out yourself. Nine faces lift. Nobody speaks until they have finished, and then '+(poor?'eight of them say the same thing at the same time, which is “Thank you.” The ninth is sitting very still, with her head on one side, listening to her stomach.':'they all say the same thing at the same time, which is “Thank you.”'),['Take a bow'])}
+  return ending(k);
+}
+
+const ENDS={shore:'Shore leave',self:'The last course',empty:'The empty kitchen',boat:'Boat Four',replaced:'The new chef'};
+const endPic=k=>svg(k==='empty'?`<g opacity=".62">${I('galley4')}</g>`:`<g class="br">${I(k==='replaced'?'end_new'+mc()+ext()+gone():'end_'+k+(k==='self'?gone():''))}</g>`);
+async function ending(k){
+  const f=S.fate,pim={shore:{escaped:'One evening Pim takes the table by the window. He’s older. He reads the menu twice, and orders only water.',apprentice:'Pim runs the second restaurant. The critics prefer it.',mutineer:'Every year, on the same night, someone breaks your front window. You always leave a place laid for him.',delivery:'There’s an apron on a hook by the kitchen door. New staff are told never to wash it.'},
+   self:{escaped:'A long way off, in a small boat, Pim puts down his oars and finds that he is crying, and can’t think why.',apprentice:'Pim carves. You taught him well. You taste, everyone agrees, of patience.',mutineer:'Pim could not cut the line in time. He sits at the table with his hands folded and does not lift a fork.',delivery:'Under the silver it’s dark, and not lonely. “Yes, chef,” says someone beside you. “Shove over.”'},
+   empty:{escaped:'At dawn there’s a lifeboat on the horizon. It’s rowing the wrong way. It’s coming back for you.',apprentice:'Pim screams when the last flame goes out. By morning his hands are only hands. He won’t look at you, but he’s eating toast.',mutineer:'Pim cuts the last inch. The two of you sit on the cold floor, shoulder to shoulder, and share the bread.',delivery:'You carry the crate up on deck yourself and let it go gently. You keep the apron. You say you’re sorry until it’s light.'}}[k]?.[f];
+  const body={replaced:'It’s cold, and then it isn’t. You hear the nets go out, though nobody puts them out.|In the morning there’s one crate. The new chef is nineteen. He was only ever meant to wash up. Someone has tied your apron on him, twice round, and stood him at your board.|He knows whose hands they are. He reads the recipe through, and then he reads it again.|He’s shaking. He won’t cut very well.',
+   shore:'The ship docks on a bright morning. '+(S.f.eight?'Eight passengers walk off, very well fed. The ninth is carried, and the thing carrying her is on the inside.':'Nine passengers walk off, very well fed.')+'|By spring you have a restaurant and a four-month waiting list. You smile at every guest. You can’t seem to stop. Nobody asks where you buy your fish.',
+   self:`You climb onto the silver trolley and lower the lid over yourself. It’s the only dish you never got quite right, and now it’s perfect.${S.f.ate?' You already know how you taste.':''}|You hear the wheels, and the doors, and the applause.`,
+   empty:'You put out the flames one at a time. In the dining room nine people wait, and go on waiting, and then somebody’s stomach rumbles, an ordinary human sound.|“What have we been <em>eating</em>?” says Mrs. Voss.|The towers on the far shore fold up like chairs.',
+   boat:`You leave your apron on the hook and the menu in the fire. ${S.f.finger?'Your hands are your own, what’s left of them.':'Your hands are your own.'} They blister on the oars, and you’re glad of every blister.|By sunrise the Cassilda is a smudge. Pim opens the emergency tin: two biscuits, a little stale.|“Compliments to the chef,” says Pim.`}[k];
+  if(!store.ends.includes(k))store.ends.push(k);store.save=null;keep();
+  draw(endPic(k));if(AC)dg.gain.linearRampToValueAtTime(k==='boat'||k==='empty'?0:.12,AC.currentTime+3);
+  await say(ENDS[k],body+(pim?`|${pim}`:''));
+  const who=k==='replaced'?[['Mr. Dole','kept the tape measure'],['The captain','has started a new book'],['Pim','has your knives']]:[['Mrs. Voss',k==='boat'?'still at table four':'finished her husband'],['Halvorsen',S.f.warnHal?(S.f.boat?'gave you Boat Four':'stopped answering his door'):'came to dinner as the fifth course'],['Tomas Bell',S.f.tomas?'left the table hungry, and lived':'is with his wife'],['Ines Corvane',S.amb>=70?'gave you the only perfect score of her career':'never filed the review']];
+  const i=await say(ENDS[k],`<span class="fin">Strange plates served: ${S.strange}. Honest plates: ${S.clean}.${S.lost?` Lost to undercooking: ${S.lost}.`:''} Acclaim ${Math.round(S.amb)}. ${mc()===0?'You changed nothing about yourself.':`Changes accepted: ${mc()} of 4.`}${S.f.finger||has('hands')?` Fingers: ${S.f.finger?has('hands')?'eleven':'nine':'twelve'}.`:''}${S.f.finger?S.f.ate?' You ate the other one.':' The other one is still in your apron.':''}</span><span class="fin"><ul>${who.map(w=>`<li><b>${w[0]}</b> ${w[1]}.</li>`).join('')}</ul></span>|Endings found: ${store.ends.length} of 5.`,['Back to the harbour']);
+  title();
+}
+
+/* ---------- title ---------- */
+const titlePic=()=>svg(`<g class="br" style="animation-duration:11s">${I('title')}</g>`);
+async function title(){
+  S=fresh();clearInterval(hb);$('app').className='title';paint();mood();draw(titlePic());hud();
+  const sv=store.save&&store.save.n>1?store.save:null;
+  const l=[];if(sv)l.push({t:`Continue from night ${sv.n}`,k:'c'});l.push({t:sv?'Start again':'Start cooking',k:'n'},{t:`Relaxed timing: ${store.easy?'on':'off'}`,k:'e'});
+  const k=l[await say('Chum','Seven nights aboard the Cassilda. You are the chef. Cook what comes up. Feed your dishwasher. Don’t look too long at the catch.'+(store.ends.length?`|Endings found: ${store.ends.length} of 5.`:'')+'|<em>Body horror, disturbing faces, brief flashes. About twenty minutes.</em>',l)].k;
+  if(k==='e'){store.easy=!store.easy;keep();return title()}
+  audio();if(k==='c')S=Object.assign(fresh(),sv);night();
+}
+$('menuB').onclick=openMenu;
+const snd=()=>{$('sndB').textContent=store.snd?'Sound on':'Sound off';$('sndB').setAttribute('aria-pressed',store.snd);if(master)master.gain.value=store.snd?.5:0};
+$('sndB').onclick=()=>{store.snd=!store.snd;keep();audio();snd()};snd();
+window.game={get S(){return S},G_,cook,slip,midday,endPic,store,talk,draw,item,paint,crate};
+/* a new version of the page resumes at the start of the current night */
+const boot=d=>{if(d&&d.save)store.save=d.save;title()};
+window.claude?.hot?.snapshot?.(()=>({save:store.save}));
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>
