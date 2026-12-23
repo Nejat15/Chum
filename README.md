@@ -4,15 +4,16 @@ A gothic body horror cooking game that runs in the browser. You are the chef on 
 
 **Play it:** https://nejat15.github.io/Chum/
 
-About twenty minutes, on a computer or a phone. Best with sound. The game has body horror, wounds, disturbing faces and brief flashes. The flashes are off if your device is set to reduce motion.
+About half an hour, on a computer or a phone. Best with sound. The game has body horror, wounds, disturbing faces and brief flashes. The flashes are off if your device is set to reduce motion.
 
 ## Controls
 
 | Input | What it does |
 | --- | --- |
-| Click, tap | choose, cut, hold to cook |
+| Drag | clean the catch |
+| Click, tap | choose, cut, pound; hold to salt and sear |
 | 1 to 9 | pick a reply |
-| Space, Enter | cut, hold to cook |
+| Space, Enter | the same: hold to clean, salt and sear, press to cut and pound |
 
 "Relaxed timing" on the title screen slows the cutting and cooking. The game saves at the start of each night, in your own browser.
 

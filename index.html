@@ -55,6 +55,7 @@ button{font:inherit;line-height:1.25;color:inherit;cursor:pointer}
 #panel{padding:10px max(18px,4vw) 20px;overflow-y:auto;scrollbar-color:#4a4436 transparent}
 #in{max-width:620px;margin:0 auto}
 #who{font:400 27px/1.05 FellSC,Fell,Georgia,serif;margin:0 0 6px;color:#e6dcc6}
+#steps{display:flex;flex-wrap:wrap;gap:0 14px;margin:0 0 8px;font-size:17px;color:#6f6754}#steps b{font-weight:400;color:#f0e6d2;border-bottom:2px solid var(--red)}#steps s{text-decoration-color:#6f6754}
 #txt p{margin:0 0 .55em;text-wrap:pretty}
 #opts{display:grid;gap:2px;margin-top:10px}
 #opts button{text-align:left;min-height:46px;padding:9px 10px 10px;border:0;border-radius:0;color:var(--ink);background:var(--line) 0 100%/100% 6px no-repeat}
@@ -92,6 +93,7 @@ button{font:inherit;line-height:1.25;color:inherit;cursor:pointer}
   </header>
   <section id="stage" aria-hidden="true"></section>
   <section id="panel"><div id="in">
+    <p id="steps" hidden></p>
     <h1 id="who">Chum</h1>
     <div id="txt" aria-live="polite"><p>Seven nights aboard the Cassilda. You are the chef. Cook what comes up. Feed your dishwasher. Don’t look too long at the catch.</p></div>
     <div id="opts"></div>
@@ -145,7 +147,7 @@ const rnd=a=>(Math.random()-.5)*2*a;
 /* a line dragged by an unsteady hand */
 function scr(x1,y1,x2,y2,c,w,j=2.4,n=3,e=''){let o='';for(let k=0;k<n;k++){const m=7;let d='';for(let i=0;i<=m;i++){const t=i/m;d+=(i?'L':'M')+(x1+(x2-x1)*t+rnd(j)).toFixed(1)+' '+(y1+(y2-y1)*t+rnd(j)).toFixed(1)}o+=`<path d="${d}" fill="none" stroke="${c}" stroke-width="${(w*(k?.45:1)).toFixed(1)}" stroke-linejoin="bevel" ${e}/>`}return o}
 const NUM={stores:0,bream:1,squid:2,lid:3,teeth:4,fillet:5,five:6,last:7,bread:8};
-const alt=k=>k==='fillet'&&S.f.warnHal||k==='last'&&S.fate==='delivery'?'b':'';
+const alt=k=>k==='five'&&S.f.ring?'b':altc(k), altc=k=>k==='fillet'&&S.f.warnHal||k==='last'&&S.fate==='delivery'?'b':'';
 /* the squid's pupil is its own layer, laid over a blank eye in the plate, and it watches the pointer */
 const EYE={it:[164.7,209,15.8,13.9],cr:[165.6,203,15.6,12.8]};
 function eye(v){const [x,y,a,b]=EYE[v];let ir='';for(let i=0;i<34;i++){const t=i/34*6.283+rnd(.08),q=9.2+rnd(1.3);ir+=`M${(4.6*Math.cos(t)).toFixed(1)} ${(4.6*Math.sin(t)).toFixed(1)}L${(q*Math.cos(t+.1)).toFixed(1)} ${(q*Math.sin(t+.1)).toFixed(1)}`}
@@ -156,8 +158,12 @@ function watchPointer(){const me=pic,p=$('pupil'),b=$('eyeb'),[x,y,rx,ry]=p.data
   const f=()=>{if(me!==pic)return;const q=b.getBoundingClientRect(),dx=ptr.x-q.left-q.width/2,dy=ptr.y-q.top-q.height/2,d=Math.hypot(dx,dy)||1,m=Math.min(1,d/(q.width*2.2)),k=calm?1:.17;
     u+=(dx/d*m-u)*k;v+=(dy/d*m-v)*k;const l=Math.hypot(u,v),a=Math.atan2(v,u)*57.2958;
     p.setAttribute('transform',`translate(${(x+u*rx*.60).toFixed(2)} ${(y+v*ry*.58).toFixed(2)}) rotate(${a.toFixed(1)}) scale(${(1-.34*l*l).toFixed(3)} 1) rotate(${(-a).toFixed(1)})`);requestAnimationFrame(f)};f()}
-const item=k=>I('it'+NUM[k]+alt(k))+(k==='squid'?eye('it'):''), piece=(k,e)=>I('pc'+NUM[k],e);
-const crate=k=>draw(svg(`<g class="br">${I('cr'+NUM[k]+alt(k))}${k==='squid'?eye('cr'):''}</g>`));
+const raw=k=>k==='teeth'?'it4s':'it'+NUM[k]+alt(k), clean=k=>'ic'+NUM[k]+altc(k);
+const item=k=>I(raw(k))+(k==='squid'?eye('it'):'');
+/* three portions: 0 raw, 1 salted or beaten, 2 seared */
+const piece=(k,t=2,e='')=>I(k==='bread'?'pc8':'ps'+NUM[k]+t,e), CHAR='style="filter:brightness(.2)"';
+const big=(z,h)=>`<g transform="translate(230 228) scale(${z}) translate(-230 -228)">${h}</g>`;
+const crate=k=>draw(svg(`<g class="br">${I('cr'+NUM[k]+altc(k))}${k==='squid'?eye('cr'):''}</g>`));
 const galley=(x='')=>draw(svg(I('galley'+S.n)+x));
 const PEOPLE={voss:{nm:'Mrs. Voss',v:[,0,0,1,2,3,3,3]},hal:{nm:'Halvorsen',v:[,0,0,1,1,2,2,2]},tomas:{nm:'Tomas Bell',v:[,0,0,0,2,3,3,3]},cor:{nm:'Ines Corvane',v:[,0,0,1,2,3,3,3]},dole:{nm:'Mr. Dole, purser',v:[,0,0,1,1,2,3,3]},pim:{nm:'Pim',v:[,0,0,1,1,2,2,2]}};
 const WORSE={voss0:'voss1',voss1:'voss2',voss2:'voss3',voss3:'end_shore',hal1:'hal2',tomas0:'tomas2',tomas2:'tomas3',tomas3:'end_shore',cor1:'cor2',cor2:'cor3',cor3:'end_shore',dole1:'dole2',dole2:'dole3',dole3:'end_shore',pim2:'pimx',nine:'galley7'};
@@ -165,24 +171,27 @@ function face(id){if(id==='nine')return id;if(id==='pim')return S.fate==='appren
 /* people breathe. from the third night, now and then, you see them properly for a moment */
 function talk(id){const k=face(id),w=S.n>2&&!calm&&WORSE[k];draw(svg(`<g class="br">${I(k)}${w?I(w,'id="worse" visibility="hidden"'):''}</g>`));
   if(!w)return;const me=pic,go=()=>setTimeout(()=>{if(me!==pic)return;const e=$('worse');e.setAttribute('visibility','visible');tone(61,.12,'sawtooth',.05);setTimeout(()=>{e.setAttribute('visibility','hidden');go()},70+Math.random()*70)},2600+Math.random()*(9000-S.n*900));go()}
-const gone=()=>S.f.finger?'c':'', ext=()=>mc()&&!has('hands')?'n':'', left=()=>'hl'+mc()+ext()+gone(), right=()=>'hr'+mc()+ext(), hands=()=>I('hs'+(gone()?mc():Math.max(1,mc()))+ext()+gone());
+const gone=()=>S.f.finger?'c':'', ext=()=>mc()&&!has('hands')?'n':'', left=()=>'hl'+mc()+ext()+gone(), right=()=>'hr'+mc()+ext(), fist=()=>'hf'+mc()+ext(), hands=()=>I('hs'+(gone()?mc():Math.max(1,mc()))+ext()+gone());
 const smoke=()=>[175,232,284].map(x=>scr(x,236,x+rnd(26),70,'#d0c6b0',3,9,4,'opacity=".34"')).join('');
-const GARN={lemon:()=>I('garn0'),butter:()=>I('garn1','opacity=".5"'),smoke,brine:()=>I('garn2')};
-const plate=(k,g)=>svg(I('plate')+(k?piece(k):'')+(g?GARN[g]():''));
+const plate=(k,g)=>svg(k&&k!=='bread'?I('ds'+NUM[k]+Math.max(0,FIN.findIndex(f=>f[0]===(g||'butter'))))+(g==='smoke'?smoke():''):I('plate')+(k?piece(k):''));
+/* before it's dressed, and for plates that went wrong */
+const bare=(k,side)=>svg(I('plate')+(side==='under'?spat(230,240,34,120):'')+big(1.32,side==='under'?piece(k,1)+piece(k,2,'opacity=".25"'):side==='over'?piece(k,2,CHAR):piece(k))+(side==='over'?smoke():''));
 /* fetch the coming night's plates early */
 const seen={},get=k=>seen[k]||=new Promise(r=>{const i=new Image();i.onload=i.onerror=r;i.src=`img/${k}.webp`});
-function preload(){const n=S.n,N=NIGHTS[n],l=['galley'+n,'pan','plate','it0','pc0','garn0','garn1','garn2',face('pim'),left(),right()];
+function preload(){const n=S.n,N=NIGHTS[n],l=['galley'+n,'pan','plate','bd','it0','ic0','ps00','ps01','ps02',face('pim'),left(),right(),fist()];
   if(N.orders)N.orders.forEach(o=>{const f=face(o.who);l.push(f);if(WORSE[f])l.push(WORSE[f])});if(n<7)l.push('dole'+PEOPLE.dole.v[n]);
-  const k=N.item;l.push('it'+NUM[k]+alt(k),'cr'+NUM[k]+alt(k),'pc'+NUM[k]);l.push('end_new'+mc()+ext()+gone());if(!S.f.finger)l.push('hl'+mc()+ext()+'c','hs'+mc()+ext()+'c','fg'+mc()+ext());else if(!S.f.ate)l.push('fg'+(S.f.fgm||0));if(mc()<4&&N.taste){const e=has('hands')||N.taste==='hands'?'':'n',m=mc()+1;l.push('hs'+m+e+gone(),'hl'+m+e+gone(),'hr'+m+e)}if(n===2)l.push('burn','burnb');if(n===7)l.push('end_shore','end_self'+gone(),'galley4');
+  const k=N.item;l.push(raw(k),clean(k),'cr'+NUM[k]+altc(k));for(const t of[0,1,2])l.push('ps'+NUM[k]+t);for(const f of[0,1,2,3])l.push('ds'+NUM[k]+f,'ds0'+f);if(k==='teeth')l.push('it4');l.push('end_new'+mc()+ext()+gone());if(!S.f.finger)l.push('hl'+mc()+ext()+'c','hs'+mc()+ext()+'c','fg'+mc()+ext());else if(!S.f.ate)l.push('fg'+(S.f.fgm||0));if(mc()<4&&N.taste){const e=has('hands')||N.taste==='hands'?'':'n',m=mc()+1;l.push('hs'+m+e+gone(),'hl'+m+e+gone(),'hr'+m+e)}if(n===2)l.push('burn','burnb');if(n===7)l.push('end_shore','end_self'+gone(),'galley4');
   return Promise.race([Promise.all(l.map(get)),new Promise(r=>setTimeout(r,7000))])}
 
 /* ---------- interface ---------- */
 let pickCb=null;
 const spoken=t=>/^“/.test(t)?t:t.replace(/^[^|]*/,m=>`“${m}”`);
 const par=t=>t.replace(/'/g,'’').split('|').map(x=>`<p>${x}</p>`).join('');
+const STEPS=['Clean','Cut','Season','Sear','Dress'];let stepOn=-1;
+function setStep(i,k){stepOn=i;$('steps').hidden=i<0;if(i>=0)$('steps').innerHTML=STEPS.map((t,j)=>{if(j===2&&k&&WORK[k].third==='pound')t='Pound';return j<i?`<s>${t}</s>`:j===i?`<b>${t}</b>`:`<span>${t}</span>`}).join('')}
 /* say: who, text ("|" breaks paragraphs), options -> index */
 function say(who,text,opts=['Continue']){
-  return new Promise(res=>{keyAct=null;
+  return new Promise(res=>{keyAct=null;if(stepOn<0)$('steps').hidden=true;
     $('who').textContent=who;$('who').hidden=!who;$('txt').innerHTML=par(text);$('panel').scrollTop=0;hud();
     const o=opts.map(x=>typeof x==='string'?{t:x}:x);
     $('opts').innerHTML=o.map((x,i)=>`<button data-i="${i}" ${x.off?'disabled':''} class="${x.gone?'gone':''}">${x.t}</button>`).join('');
@@ -214,13 +223,80 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>{if(keyAct&&(e.code==='Space'||e.key==='Enter')){e.preventDefault();keyAct.up()}});
 const wait=t=>new Promise(r=>setTimeout(r,t));
 
+/* what each ingredient asks of you */
+const WORK={
+ bream:{t:'Scale it',d:'Drag the back of the knife across the whole fish until no scales are left. Holding Space works too.',third:'salt',s:'Hold to salt it. Let go when it’s even.',miss:'There are still scales on it.'},
+ squid:{t:'Skin it',d:'Drag the blade across it. The skin comes away like a wet stocking. It watches you do it.',third:'pound',s:'Beat it tender. Strike when it goes slack.',miss:'There’s skin on it yet. The edges are trying to meet.'},
+ lid:{t:'Scale it',d:'Drag the blade across it. The recipe says not to stop when it squints.',third:'salt',s:'Hold to salt it. The recipe says until it stops flinching.',miss:'There are still scales on it. One of them is an eyelash.'},
+ teeth:{t:'Scrub the shells',d:'Drag the blade across them. They shut tighter.',third:'salt',s:'Hold to salt them. They pull back from it.',miss:'There’s weed on it still, or something like weed. It’s parted on one side.'},
+ fillet:{t:'Shave it',d:'Drag the blade across it. Short strokes, the recipe says, the way a barber would. The blue mark won’t come off.',third:'pound',s:'Beat it tender. Strike when it goes slack, between the beats.',miss:'It isn’t shaved properly. You can see which way the hair grew.'},
+ five:{t:'Trim it',d:'The ring first, and then the nails. Drag the blade across it.',third:'pound',s:'The joints want loosening. Strike when they go slack.',miss:'You’ve missed a nail.'},
+ last:{t:'Undress it',d:'Take off the crown. Drag the blade across it. It has closed its eyes, to make this easier for you.',third:'salt',s:'Hold to salt it. It opens its mouth for some.',miss:'It’s still half dressed.'},
+ stores:{t:'Peel them',d:'Drag the knife across until they’re bare. They’re only potatoes. It’s very quiet.',third:'salt',s:'Hold to salt them. Let go when it’s even.',miss:'There’s peel on it, and mud.'}};
+/* which 20px squares of the board each ingredient covers, two base-36 digits a square */
+const CELLS=/*CELLS*/{"bream":"778797a7b7c7d7e75868788898a8b8c8d8e8f8i8495969798999a9b9c9d9e9f9i94a5a6a7a8a9aaabacadaeafahaia4b5b6b7b8b9babbbcbdbebfbgbhb4c5c6c7c8c9cacbcccdchcic4d5d6d7d8dadiddfefffdgegfg","squid":"46475767485868g8h8495969798999a9b9c9d9e9f9g9h95a6a7a9aaabacadaeafagahaia4b5b6b7b8b9babbbcbdbebfbgbhbibjbkb4c5c6c7c8c9cacbcccdcecfcgchcic6dgdhd4e5e6egehe5f4g","lid":"778797a7b7c7d7e75868788898a8b8c8d8e8f8i8495969798999a9b9c9d9e9f9i94a5a6a7a8a9aaabacadaeafahaia4b5b6b7b8b9babbbcbdbebfbgbhb4c5c6c7c8c9cacbcccdchcic4d5d6d7d8dadidjedfefffdgegfg","teeth":"68a8b8f8g8h8596979a9b9c9f9g9h95a6a7aaabacafaga5b6b7b8babbbcbebfbgb5c6cacbcccecfcgc5d6dbdedfdgd5e6ebefe4f5fbf3g4g5g6g9gagfg","fillet":"7787b7485868788898a8b8c8d8e8f8495969798999a9b9c9d9e9f9g94a5a6a7a8a9aaabacadaeafagahaia4b5b6b7b8b9babbbcbdbebfbgbhbib4c5c6c7c8c9cacbcccdcecfcgchc5d6d7d8d9dadbdcdddedfd7g","five":"96a6a7b758b8798999a9b9c9d9e9f9g97a8a9aaabacadaeafagaha4b5b8b9babbbcbdbebfbgbhb7c8c9cacbcccdcecfcgchc5d6d7dadbdddedfd5e9eae8f9f7g","last":"778797a7b7c7d7e75868788898a8b8c8d8e8f8i84959698999a9b9c9d9e9f9i94a5a6a7a8a9aaabacadaeafahaia6b7b8b9babbbcbdbebfbgbhb4c5c6c7c8c9cacbcccdchcic5d6d7d8dadiddfefffdgegfg","stores":"485868788898a8b8e8f8g839495969798999a9b9c9d9e9f9g9h95a6a7a8aaabacadaeafagahaia4b5b6b7b8b9babbbcbdbebfbgbhbib4c5c6c7c8c9cacbcccdcecfcgchcicadbdcddd"}/*END*/;
 const G_={
+skin:'',base(k){return I(clean(k))+(k==='squid'?eye('it'):'')+G_.skin},
+/* scrape the outside off. what you miss stays on, all the way to the plate */
+clean(k){return new Promise(res=>{
+  const w=WORK[k],cells=new Set(CELLS[k].match(/../g)),tot=cells.size,rad=store.easy?27:20;
+  $('who').textContent=w.t;$('who').hidden=false;$('txt').innerHTML=par(k==='five'&&S.f.ring?w.d.replace('The ring first, and then the nails.','The nails first.'):k==='fillet'&&S.f.warnHal?w.d.replace('The blue mark won’t come off.','The pale band stays pale.'):w.d);
+  draw(svg(`<g id="it">${I(clean(k))}${k==='squid'?eye('it'):''}<g id="rw"><mask id="sk" maskUnits="userSpaceOnUse" x="0" y="0" width="460" height="460"><rect width="460" height="460" fill="#fff"/><path id="rub" d="" fill="none" stroke="#000" stroke-width="${rad*2}" stroke-linecap="round" stroke-linejoin="round"/></mask><g mask="url(#sk)">${I(raw(k))}</g></g></g><g id="fk"></g><g id="kn" transform="translate(96 40)">${I(right())}</g>`));
+  if(k==='squid'){const e=$('pupil').closest('[clip-path]');$('it').append(e)}
+  const st=$('stage'),it=$('it'),rub=$('rub'),kn=$('kn'),fk=$('fk');let live=true,on=false,last=null,d='',auto=0,hold=false,snd=0,said='';
+  const go=(x,y,jump)=>{kn.setAttribute('transform',`translate(${(x-216).toFixed(1)} ${(y-190).toFixed(1)})`);
+    const a=jump||!last?{x,y}:last,L_=Math.hypot(x-a.x,y-a.y),n=Math.max(1,Math.ceil(L_/9));
+    d+=(jump||!last?'M':'L')+x.toFixed(0)+' '+y.toFixed(0)+(jump||!last?'h.1':'');rub.setAttribute('d',d);
+    let hit=0;for(let i=0;i<=n;i++){const px=a.x+(x-a.x)*i/n,py=a.y+(y-a.y)*i/n;for(const c of cells){const cx=parseInt(c[0],36)*20+10,cy=parseInt(c[1],36)*20+10;if((cx-px)**2+(cy-py)**2<(rad+4)**2){cells.delete(c);hit++}}}
+    if(hit){const now=performance.now();if(now-snd>80){snd=now;noise(.09,.07,k==='fillet'?5200:2600)}
+      if(fk.childElementCount>70)fk.firstElementChild.remove();const hair=k==='fillet'||k==='teeth',fx=x+rnd(16),fy=y+rnd(16);
+      fk.insertAdjacentHTML('beforeend',`<g>${hair?scr(fx,fy,fx+8+rnd(12),fy+rnd(14),'#0b0a09',1.3,2,1):scr(fx,fy,fx+rnd(5),fy+rnd(5),k==='squid'?'#8a5a4e':k==='stores'?'#5a4a30':'#cfc4aa',2.6,1.5,1)}</g>`)}
+    last={x,y};const c=1-cells.size/tot,m=c>.93?'Clean.':c>.7?'Nearly.':c>.4?'About half.':c>.12?'It’s coming away.':'';if(m&&m!==said){said=m;$('txt').innerHTML=par(m)}
+    if(cells.size/tot<.03)end()};
+  const pt=e=>{const q=it.getScreenCTM().inverse(),v=new DOMPoint(e.clientX,e.clientY).matrixTransform(q);return[v.x,v.y]};
+  const end=()=>{if(!live)return;live=false;endAction();st.onpointermove=null;st.style.touchAction='';const sc=Math.min(100,(1-cells.size/tot)/.95*100);G_.skin=cells.size/tot<.03?'':$('rw').innerHTML;if($('enough'))$('enough').disabled=true;setTimeout(()=>res(sc),420)};
+  st.style.touchAction='none';st.onpointerdown=e=>{e.preventDefault();on=true;try{st.setPointerCapture(e.pointerId)}catch(_){}go(...pt(e),true)};
+  st.onpointermove=e=>{if(live&&on){const l=e.getCoalescedEvents?.()||[];for(const v of l.length?l.slice(-6):[e])go(...pt(v))}};
+  window.onpointerup=window.onpointercancel=()=>{on=false;last=null};
+  $('opts').innerHTML=`<button id="enough">That’ll do</button>`;$('enough').onclick=$('enough').onpointerup=end;
+  /* keyboard: hold Space and the knife works its way across by itself */
+  keyAct={down(){hold=true},up(){hold=false}};let t0=performance.now();
+  const fr=t=>{if(!live)return;const dt=Math.min(50,t-t0);t0=t;if(hold){auto+=dt*(store.easy?.62:.46);const row=Math.floor(auto/320),f=auto%320,y=130+row*30;if(y>330)end();else go(row%2?390-f:70+f,y,f<dt*.6)}requestAnimationFrame(fr)};requestAnimationFrame(fr);
+})},
+/* salt it, or beat it */
+work(k){return WORK[k].third==='pound'?G_.pound(k):G_.salt(k)},
+salt(k){return new Promise(res=>{
+  $('who').textContent='Salt';$('txt').innerHTML=par(WORK[k].s);
+  draw(svg(`${I('bd')}${big(1.5,piece(k,0)+`<g id="p1" opacity="0">${piece(k,1)}</g>`)}<g id="gr"></g><g id="fs" transform="translate(112 -128)">${I(fist())}</g>`));
+  const p1=$('p1'),gr=$('gr'),fs=$('fs');let v=0,h=false,live=true,t0=performance.now(),said='',sz=0;const rate=.40*(store.easy?.6:1);
+  const fin=()=>{live=false;endAction();$('act').disabled=true;const q=v<=.84?100:Math.max(0,100-(v-.84)*560);$('txt').innerHTML=par(q===100?'Even.':'Too much. It’s gone white.');setTimeout(()=>res(q),600)};
+  const fr=t=>{if(!live)return;const dt=Math.min(.05,(t-t0)/1000);t0=t;if(h){v+=dt*rate;p1.setAttribute('opacity',Math.min(1,v*1.3).toFixed(2));fs.setAttribute('transform',`translate(${(92+Math.sin(t/420)*46+Math.sin(t/70)*5).toFixed(1)} ${(-128+Math.sin(t/45)*2).toFixed(1)})`);
+      if(t-sz>70){sz=t;noise(.05,.022,6500)}
+      let g='';for(let i=0;i<4;i++){const x=230+rnd(1)*158,y=228+rnd(1)*82;g+=`<path d="M${x.toFixed(1)} ${y.toFixed(1)}l${rnd(2.4).toFixed(1)} ${rnd(2.4).toFixed(1)}" stroke="#f3ecdb" stroke-width="${(1+Math.random()*1.8).toFixed(1)}"/>`}gr.insertAdjacentHTML('beforeend',g);
+      const m=v>1?'':v>.84?'Buried.':v>.58?'Even.':v>.3?'Patchy.':'Bare.';if(m&&m!==said){said=m;$('txt').innerHTML=par(m)}if(v>=1.02)return fin()}
+    requestAnimationFrame(fr)};requestAnimationFrame(fr);
+  action('Hold to salt',()=>{if(live){h=true;$('act').textContent='Let go when it’s even'}},()=>{if(!h)return;h=false;if(!live)return;if(v>.58)fin();else $('act').textContent='A little more'});
+})},
+pound(k){return new Promise(res=>{
+  $('who').textContent='Pound';$('txt').innerHTML=par(WORK[k].s);
+  const cx=[168,230,292],lim=[[120,199],[199,261],[261,345]],odd=S.n>2,clip=lim.map((l,i)=>`<clipPath id="c${i}"><rect x="${l[0]}" y="140" width="${l[1]-l[0]}" height="190"/></clipPath>`).join('');
+  draw(svg(`${clip}${I('bd')}<g id="gs"></g>${big(1.5,cx.map((_,i)=>`<g id="q${i}"><g clip-path="url(#c${i})">${piece(k,0)}</g></g>`).join(''))}<g id="fs">${I(fist())}</g>`));
+  const T=(store.easy?1.75:1.3-S.n*.045)*1000,sc=[];let i=0,live=true,drop=0,beat=0,t0=performance.now();const X=cx.map(v=>230+(v-230)*1.5);let x=X[0];
+  const P_=t=>{const f=((t-t0)%T)/T;return f<.5?Math.sin(f*2*Math.PI)**.8:0};
+  const fr=t=>{if(!live)return;const p=P_(t),b=Math.floor((t-t0)/T);if(b!==beat){beat=b;if(odd)tone(50,.2,'sine',.26,36)}
+    for(let j=i;j<3;j++){const z=1+p*(j===i?.17:.05);$('q'+j).setAttribute('transform',`translate(${cx[j]} 228) scale(${z.toFixed(3)}) translate(${-cx[j]} -228)`)}
+    x+=(X[Math.min(i,2)]-x)*.2;const down=drop>t;$('fs').setAttribute('transform',`translate(${(x-216+(down?0:34)).toFixed(1)} ${down?-6:-74})`);requestAnimationFrame(fr)};requestAnimationFrame(fr);
+  action('Strike',()=>{const t=performance.now();if(!live||t-t0<350||drop>t)return;const p=P_(t),q=p<.12?100:Math.max(0,100-(p-.12)*135);sc.push(q);drop=t+130;thock();noise(.14,.09,500);
+    const j=i++;$('q'+j).removeAttribute('transform');$('q'+j).innerHTML=`<g clip-path="url(#c${j})">${piece(k,1)}</g>`;$('gs').insertAdjacentHTML('beforeend',spat(X[j],236,S.n<3?8:20,70));const st=$('stage').firstChild;st.classList.remove('hit');void st.getBoundingClientRect();st.classList.add('hit');
+    $('txt').innerHTML=par((q>80?'It gives.':q>45?'It gives a little.':'It’s tensed. It’s like hitting a table.')+(i<3?` ${3-i} to go.`:''));
+    if(i===3){endAction();$('act').disabled=true;setTimeout(()=>{live=false;res(sc.reduce((a,c)=>a+c)/3)},700)}});
+})},
 /* knife slides across; cut on the marks */
 cut(k,was){return new Promise(res=>{
   const marks=k==='teeth'?[140,230,320]:k==='squid'?[212,264,316]:S.n<3?[170,235,300]:[160,215,270,325],done=was?was.done:[],sc=was?was.sc:[];let nick=-1e9;
   $('who').textContent=k==='teeth'?'Prise them open':'Cut on the marks';$('who').hidden=false;
-  $('txt').innerHTML=par(['bream','squid','stores'].includes(k)?'Press when the blade is over a dashed line. Space works too.':{lid:'The recipe says to wait until it falls asleep.',teeth:'The recipe says to keep the teeth for stock.',fillet:'The recipe says it is easier if you hum.',five:'The recipe says: remove the ring first.',last:'The recipe says: thank it.'}[k]);
-  draw(svg(`<g id="it">${item(k)}${marks.map((m,i)=>`<g id="m${i}">${scr(m,98,m,330,'#0b0a09',9,1.5,1)}${scr(m,98,m,330,'#f1e7cf',3.2,1.7,3,'stroke-dasharray="17 5 9 6"')}</g>`).join('')}<g id="gs">${was?was.gs:''}</g></g>${I(left(),'x="-16"')}<g id="kn">${I(right())}</g>`));
+  $('txt').innerHTML=par(['bream','squid','stores'].includes(k)?'Press when the blade is over a dashed line. Space works too.':{lid:'The recipe says it won’t feel this part.',teeth:'The recipe says to keep the teeth for stock.',fillet:'The recipe says it is easier if you hum.',five:'The recipe says: at the joints.',last:'The recipe says: thank it.'}[k]);
+  draw(svg(`<g id="it">${G_.base(k)}${marks.map((m,i)=>`<g id="m${i}">${scr(m,98,m,330,'#0b0a09',9,1.5,1)}${scr(m,98,m,330,'#f1e7cf',3.2,1.7,3,'stroke-dasharray="17 5 9 6"')}</g>`).join('')}<g id="gs">${was?was.gs:''}</g></g>${I(left(),'x="-16"')}<g id="kn">${I(right())}</g>`));
   done.forEach(i=>$('m'+i).setAttribute('opacity',0));
   const kn=$('kn'),it=$('it');let live=true,t0=performance.now(),x=100,off=0,drop=0;
   const sp=(S.n<3?1.25:1.35+S.n*.13)*(has('hands')?.58:1)*(store.easy?.5:1),jit=k==='stores'||S.n<4?0:(S.n-2)*3.4*(store.easy?.4:1);
@@ -234,23 +310,39 @@ cut(k,was){return new Promise(res=>{
     let b=-1,bd=1e9;marks.forEach((m,i)=>{const d=Math.abs(m+off-x);if(!done.includes(i)&&d<bd){bd=d;b=i}});
     done.push(b);const q=Math.max(0,Math.min(100,112-bd*(has('hands')?1.9:2.7)));sc.push(q);thock();drop=performance.now()+120;const st=$('stage').firstChild;st.classList.remove('hit');void st.getBoundingClientRect();st.classList.add('hit');
     $('m'+b).setAttribute('opacity',0);const gx=x-off,wet=k!=='stores',ra=q>75?1.6:5;
-    $('gs').insertAdjacentHTML('beforeend',scr(gx,150,gx+rnd(ra),308,'#0b0a09',q>75?8:14,ra,2)+(wet?scr(gx,156,gx+rnd(ra),302,'#8a2720',q>75?3:6,ra,3)+[...Array(S.n<3?7:16+S.n*2)].map(()=>{const a=rnd(1),y=160+Math.random()*150,d=rnd(1)**3*78;return `<path d="M${(gx+d).toFixed(1)} ${y.toFixed(1)}l${(rnd(3)+d*.06).toFixed(1)} ${rnd(3).toFixed(1)} ${rnd(3).toFixed(1)} ${(Math.random()*5).toFixed(1)}z" fill="${a>0?'#7a211b':'#4d1512'}" stroke="#7a211b" stroke-width="${(Math.random()*2.6).toFixed(1)}"/>`}).join(''):''));
+    if(k==='teeth'){$('gs').insertAdjacentHTML('beforeend',`<clipPath id="o${b}"><rect x="${marks[b]-47}" y="110" width="94" height="240"/></clipPath><g clip-path="url(#o${b})">${I('it4')}</g>`);noise(.12,.12,1400)}
+    else $('gs').insertAdjacentHTML('beforeend',scr(gx,150,gx+rnd(ra),308,'#0b0a09',q>75?8:14,ra,2)+(wet?scr(gx,156,gx+rnd(ra),302,'#8a2720',q>75?3:6,ra,3)+[...Array(S.n<3?7:16+S.n*2)].map(()=>{const a=rnd(1),y=160+Math.random()*150,d=rnd(1)**3*78;return `<path d="M${(gx+d).toFixed(1)} ${y.toFixed(1)}l${(rnd(3)+d*.06).toFixed(1)} ${rnd(3).toFixed(1)} ${rnd(3).toFixed(1)} ${(Math.random()*5).toFixed(1)}z" fill="${a>0?'#7a211b':'#4d1512'}" stroke="#7a211b" stroke-width="${(Math.random()*2.6).toFixed(1)}"/>`}).join(''):''));
     if(k!=='stores'&&S.n>4)tone(210+done.length*22,.5,'sine',.06,150);
     $('txt').innerHTML=par((q>85?'Clean.':q>55?'Close enough.':'Ragged.')+(sc.length<marks.length?` ${marks.length-sc.length} to go.`:''));
     if(sc.length===marks.length){live=false;endAction();$('act').disabled=true;setTimeout(()=>res(sc.reduce((a,c)=>a+c)/sc.length),650)}
   });
 })},
 /* hold to heat, let go in the band */
-heat(k){return new Promise(res=>{
-  const w=(has('heat')?.24:.115)*(store.easy?1.5:1),lo=.6+Math.random()*(.9-.6-w*.5),hi=Math.min(.985,lo+w),A=v=>(-220+v*260)*Math.PI/180,pt=(v,r)=>`${(230+r*Math.cos(A(v))).toFixed(1)} ${(222+r*Math.sin(A(v))).toFixed(1)}`,arc=(a,b,r)=>`M${pt(a,r)}A${r} ${r} 0 ${(b-a)*260>180?1:0} 1 ${pt(b,r)}`;
-  $('who').textContent='On the heat';$('txt').innerHTML=par(`Hold to cook. Let go when the needle is in the pale band.${has('heat')?'|You turn the pieces with your fingers. It saves time.':''}`);
-  const ticks=[...Array(27)].map((_,i)=>{const a=pt(i/26,164+rnd(2)).split(' '),b=pt(i/26,178+rnd(5)).split(' ');return scr(+a[0],+a[1],+b[0],+b[1],'#91876f',1.6,.8,1)}).join('');
+heat(k){return new Promise(async res=>{
   const flame=[...Array(26)].map((_,i)=>{const a=i*.2417+rnd(.06),r0=140,r1=r0+14+Math.random()*24;return `<g class="fl" style="animation-delay:-${(Math.random()*.5).toFixed(2)}s">${scr(230+r0*Math.cos(a),226+r0*.93*Math.sin(a),230+r1*Math.cos(a+.09),226+r1*.93*Math.sin(a+.09),S.n>5?'#d9ae12':'#a8382a',3.4,2,2)}</g>`}).join('');
-  draw(svg(`${I('pan')}${flame}<g id="br">${piece(k)}</g><path d="${arc(0,1,171)}" fill="none" stroke="#0b0a09" stroke-width="27" opacity=".8"/>${ticks}<path d="${arc(lo,hi,171)}" fill="none" stroke="#efe4c8" stroke-width="19" stroke-dasharray="5 1.4 9 1 3 1.7"/><g id="nd">${scr(...pt(0,150).split(' ').map(Number),...pt(0,198).split(' ').map(Number),'#c23a2b',7,1.2,3)}</g><g opacity=".5" class="fl">${smoke()}</g>${has('heat')?I(left(),'x="18" y="26"'):''}`));
-  let v=0,vel=0,h=false,st=false,live=true,last=performance.now(),sz;const rate=(.3+S.n*.022)*(store.easy?.55:1);
-  const fin=()=>{if(!live)return;live=false;endAction();G_.side=v<lo?'under':v>hi?'over':'';try{sz&&sz.stop()}catch(e){}const d=v<lo?lo-v:v>hi?v-hi:0,q=d?Math.max(0,88-d*330):100;$('txt').innerHTML=par(q===100?'Perfect. It almost sighs.':v<lo?'A little under.':v>=1?'Burnt.':'A little over.');$('act').disabled=true;setTimeout(()=>res(q),800)};
-  const fr=t=>{if(!live)return;const dt=Math.min(.05,(t-last)/1000);last=t;if(h){vel=Math.min(1.6,vel+dt*.8);v+=dt*rate*(.75+vel*.6)}if(v>=1){v=1}$('nd').setAttribute('transform',`rotate(${v*260} 230 222)`);$('br').setAttribute('opacity',1-Math.min(.8,v*v*.72));if(v>=1)return fin();requestAnimationFrame(fr)};requestAnimationFrame(fr);
-  action('Hold to cook',()=>{if(live&&!st){h=st=true;sz=noise(6,.07,2600);$('act').textContent='Let go!'}},()=>{if(h){h=false;fin()}});
+  draw(svg(`${I('pan')}${flame}<g id="food">${big(1.24,`<g id="f1">${piece(k,1)}</g><g id="f2" opacity="0">${piece(k,2)}</g><g id="f3" opacity="0">${piece(k,2,CHAR)}</g>`)}</g><g id="oil"></g><g id="dial"></g><g opacity=".5" class="fl">${smoke()}</g>${has('heat')?I(left(),'x="18" y="26"'):''}`));
+  /* how the side facing you looks: nothing, golden, or black */
+  const look=(g,c)=>{if($('f2')){$('f2').setAttribute('opacity',Math.min(1,g).toFixed(2));$('f3').setAttribute('opacity',Math.min(.94,c).toFixed(2))}};
+  const colour=(v,lo,hi)=>look(v>=lo?1:Math.max(0,(v/lo)**2*.75),v>hi?.25+(v-hi)*5:0);
+  const a=await G_.side_(k,0,look),q=a.q;
+  if($('food')){noise(.5,.12,1800);$('food').style.transition='transform .16s ease-in';$('food').style.transformOrigin='230px 226px';$('food').style.transform='translateY(-26px) scaleY(.04)';await wait(170);colour(a.v,a.lo,a.hi);$('food').style.transition='transform .2s ease-out';$('food').style.transform='none';await wait(260)}
+  const b=await G_.side_(k,1,look,a);
+  const worst=a.q<b.q?a:b;G_.side=worst.q===100?'':worst.v<worst.lo?'under':'over';res((a.q+b.q)/2)})},
+/* one side: hold, and let go when the needle is in the pale band */
+side_(k,n,look,was){return new Promise(res=>{
+  const w=(has('heat')?.25:.13)*(store.easy?1.5:1),lo=.52+Math.random()*(.9-.52-w*.5),hi=Math.min(.985,lo+w),A=v=>(-220+v*260)*Math.PI/180,pt=(v,r)=>`${(230+r*Math.cos(A(v))).toFixed(1)} ${(222+r*Math.sin(A(v))).toFixed(1)}`,arc=(a,b,r)=>`M${pt(a,r)}A${r} ${r} 0 ${(b-a)*260>180?1:0} 1 ${pt(b,r)}`,num=x=>x.split(' ').map(Number);
+  $('who').textContent=n?'The other side':'Sear it';
+  $('txt').innerHTML=par(n?(was.q===100?'Golden. Now the other side.':was.v<was.lo?'Pale. You turned it too soon. Now the other side.':'It’s caught. Now the other side.'):`Hold to sear. Let go to turn it, when the needle is in the pale band.${has('heat')?'|You turn it with your fingers. It saves time.':''}`);
+  $('dial').innerHTML=`<path d="${arc(0,1,171)}" fill="none" stroke="#0b0a09" stroke-width="27" opacity=".8"/>${[...Array(27)].map((_,i)=>scr(...num(pt(i/26,164+rnd(2))),...num(pt(i/26,178+rnd(5))),'#91876f',1.6,.8,1)).join('')}<path d="${arc(lo,hi,171)}" fill="none" stroke="#efe4c8" stroke-width="19" stroke-dasharray="5 1.4 9 1 3 1.7"/><g id="nd">${scr(...num(pt(0,150)),...num(pt(0,198)),'#c23a2b',7,1.2,3)}</g>`;
+  let v=0,vel=0,h=false,st=false,live=true,last=performance.now(),sz,sp=0;const rate=(.36+S.n*.024)*(store.easy?.55:1);
+  const fin=()=>{if(!live)return;live=false;endAction();try{sz&&sz.stop()}catch(e){}const d=v<lo?lo-v:v>hi?v-hi:0,q=d?Math.max(0,88-d*330):100;
+    if(n){look(v>=lo?1:(was.v>=was.lo?1:.55),Math.max(was.v>was.hi?.25+(was.v-was.hi)*5:0,v>hi?.25+(v-hi)*5:0));$('txt').innerHTML=par(q===100?(was.q===100?'Perfect. It almost sighs.':'This side’s perfect.'):v<lo?'A little under.':v>=1?'Burnt.':'A little over.')}
+    $('act').disabled=true;setTimeout(()=>res({q,v,lo,hi}),n?850:120)};
+  const fr=t=>{if(!live)return;const dt=Math.min(.05,(t-last)/1000);last=t;if(h){vel=Math.min(1.6,vel+dt*.8);v+=dt*rate*(.75+vel*.6);
+      if(!n)look(Math.min(.34,v*.36),0);
+      if(t-sp>55&&$('oil')){sp=t;if($('oil').childElementCount>46)$('oil').firstElementChild.remove();const a=Math.random()*6.283,r=40+Math.random()*80;$('oil').insertAdjacentHTML('beforeend',`<g>${scr(230+r*Math.cos(a),226+r*.8*Math.sin(a),230+(r+5)*Math.cos(a),226+(r+5)*.8*Math.sin(a),v>hi?'#1a120c':'#f0c878',1.8,1,1)}</g>`)}}
+    if(v>=1)v=1;$('nd').setAttribute('transform',`rotate(${v*260} 230 222)`);if(v>=1)return fin();requestAnimationFrame(fr)};requestAnimationFrame(fr);
+  action(n?'Hold to finish it':'Hold to sear',()=>{if(live&&!st){h=st=true;sz=noise(6,.08,2600);$('act').textContent=n?'Let go to take it off':'Let go to turn it'}},()=>{if(h){h=false;fin()}});
 })}};
 
 /* one careless cut. it stays with you for the rest of the voyage */
@@ -258,7 +350,7 @@ async function slip(k,gs){
   S.f.finger=1;S.f.fgm=mc()+ext();if(store.save){store.save.f.finger=1;store.save.f.fgm=S.f.fgm;keep()}
   const spots=[...Array(26)].map(()=>{const a=rnd(1)**3*62,b=rnd(1)**3*46;return scr(112+a,306+b,112+a*1.12+rnd(2),306+b*1.12+rnd(2),Math.random()>.5?'#7a211b':'#5a1713',1+Math.random()*4,1,1)}).join('');
   const lies=`<g transform="translate(-14 182) rotate(-9 140 140)"><image href="img/fg${S.f.fgm}.webp" width="280" height="280"/></g>`;
-  tone(70,1.8,'sawtooth',.09,38);draw(svg(`${item(k)}<g id="keep">${gs}${spots}</g>${lies}`));const kept=$('keep').innerHTML;
+  tone(70,1.8,'sawtooth',.09,38);draw(svg(`${G_.base(k)}<g id="keep">${gs}${spots}</g>${lies}`));const kept=$('keep').innerHTML;
   await say('The knife slips','It doesn’t hurt. That’s the first thing you notice. You’ve pulled your hand back, and something has stayed behind on the board.');
   draw(svg(`<g class="br">${hands()}</g>`));noise(.35,.05,1800);
   await say('Your hand',mc()>1?'You tear a dishcloth into strips and bind what’s left, round and round, down to the wrist. The cloth goes dark at the end, and stops. You’re neat about it. You could be trussing a joint.':'You tear a dishcloth into strips and bind what’s left, round and round, down to the wrist, and pull the knot tight with your teeth. The cloth goes dark at the end, and then it stops.');
@@ -303,17 +395,19 @@ async function cook(o){
     draw(svg(item(ov||o.only?'stores':o.item)));
     k=l[await say('What will you cook?',night===3&&!S.f.told?'The guest wants the catch. You still have some honest food in the dry store, but not much, and Pim eats from it too.':o.only?'He asked for something honest.':'The guest is waiting.',l)].k;S.f.told=1;
   }
-  let q,a=100,b=100,bad=[];
+  let q,tech=100,bad=[];
   for(;;){
     if(k==='stores')S.stores--;
     if(k==='bread'){draw(plate('bread'));q=30;await say('Bread and salt','There is always bread and salt.');break}
-    G_.side='';a=await G_.cut(k);b=await G_.heat(k);
-    draw(plate(k));const know=has('teeth');
-    const i=await say('To finish',`<em>${o.hint}</em>${know?'|Your second row of teeth aches for one of these.':''}`,FIN.map(f=>({t:f[1]+(know&&f[0]===o.want?' (this one)':'')})));
-    draw(plate(k,FIN[i][0]));const c=FIN[i][0]===o.want?100:35;q=(a+b+c)/3;
-    bad=[];if(a<55)bad.push('rag');if(b<60)bad.push(G_.side==='over'?'burnt':'raw');
-    if(!bad.length)break;
-    const w=bad.map(x=>({rag:'The cuts are ragged. You can see where the knife went looking.',burnt:'It’s burnt. The black goes a long way in.',raw:late&&k!=='stores'?'It isn’t cooked through. The middle is still warm in the wrong way.':'It’s raw in the middle.'})[x]).join(' ');
+    G_.side='';G_.skin='';
+    setStep(0,k);const z=await G_.clean(k);setStep(1,k);const a=await G_.cut(k);setStep(2,k);const m=await G_.work(k);setStep(3,k);const b=await G_.heat(k);setStep(4,k);
+    draw(bare(k,b<60?G_.side||'under':''));const know=has('teeth');
+    const i=await say('Dress it',`<em>${o.hint}</em>${know?'|Your second row of teeth aches for one of these.':''}`,FIN.map(f=>({t:f[1]+(know&&f[0]===o.want?' (this one)':'')})));setStep(-1);
+    if(b>=60)draw(plate(k,FIN[i][0]));
+    const c=FIN[i][0]===o.want?100:35;q=z*.12+a*.24+m*.14+b*.26+c*.24;tech=z*.15+a*.35+m*.15+b*.35;
+    bad=[];if(z<60)bad.push('dirty');if(a<55)bad.push('rag');if(b<60)bad.push(G_.side==='over'?'burnt':'raw');
+    const off=m<50;if(!bad.length&&!off)break;
+    const w=bad.map(x=>({dirty:WORK[k].miss,rag:'The cuts are ragged. You can see where the knife went looking.',burnt:'It’s burnt. The black goes a long way in.',raw:late&&k!=='stores'?'It isn’t cooked through. The middle is still warm in the wrong way.':'It’s raw in the middle.'})[x]).concat(off?[WORK[k].third==='pound'?'It’s tough. It never did unclench.':'It’s far too salty.']:[]).join(' ');
     if(!await say('You look at the plate',w,['Serve it anyway',{t:`Throw it away and start again from the stores (${S.stores} left)`,off:S.stores<1}]))break;
     if(late)k='stores';else S.stores--;hud();
   }
@@ -322,7 +416,7 @@ async function cook(o){
   const gain=q*(odd?.08:.05);S.amb=Math.min(100,S.amb+gain);S.lastq=q;hud();bell();
   await say(bad.length?(q>40?'Rough':'Poor'):q>84?'Superb':q>62?'Good':q>40?'Rough':'Poor',`You ring the bell. ${gain>=6?'You can hear the dining room go quiet.':gain>3?'The plate goes out.':'The plate goes out quickly, before you can look at it.'}`,['Serve']);
   talk(o.who);await say(PEOPLE[o.who]?.nm||'The guest at nine',late&&!odd?o.clean:q>62&&!bad.length?o.good:o.bad);
-  if(k!=='bread')await aftermath(o,k,odd,bad,(a+b)/2,q);
+  if(k!=='bread')await aftermath(o,k,odd,bad,tech,q);
   if(!odd&&o.gift){S.f[o.gift]=1;S.knows++}
   return odd;
 }
@@ -332,7 +426,12 @@ const spat=(x,y,n,w)=>[...Array(n)].map(()=>{const a=rnd(1)**3*w,b=rnd(1)**3*w*.
 async function aftermath(o,k,odd,bad,tech,q){
   const nm=o.who==='nine'?'The guest at nine':PEOPLE[o.who].nm,f=bad[Math.floor(Math.random()*bad.length)];
   if(f){S.amb=Math.max(0,S.amb-4);
-    if(f==='rag'&&!odd){draw(svg(I('plate')+scr(176,262,286,206,'#efe6cf',4,1.6,3)+spat(262,226,22,60)));tone(190,.3,'sawtooth',.05,120);
+    const her=o.who==='voss'||o.who==='cor'?'her':o.who==='nine'?'its':'his',she={her:'she',his:'he',its:'it'}[her];
+    if(f==='dirty'&&!odd){draw(svg(I('plate')+[...Array(46)].map(()=>{const x=262+rnd(1)*30,y=246+rnd(1)*18;return scr(x,y,x+rnd(7),y+rnd(5),Math.random()>.4?'#8f866f':'#3a3428',2.6,1.4,1)}).join('')));
+      await say('A little heap',`${nm} takes something off ${her} tongue, looks at it, and puts it on the edge of the plate. Then another.|By the time the coffee comes there’s a neat little heap, and ${she} has stopped swallowing altogether.`)}
+    else if(f==='dirty'){let d='M236 236';for(let i=0,x=236,y=236;i<34;i++){x+=6+rnd(9);y+=rnd(15)-(i>20?4:-1);d+=`L${x.toFixed(1)} ${y.toFixed(1)}`}draw(svg(I('plate')+`<path d="${d}" fill="none" stroke="#0b0a09" stroke-width="2.6"/><path d="${d}" fill="none" stroke="#3a2a1e" stroke-width="1.2" transform="translate(1 2)"/>`+spat(238,238,14,30)));tone(180,1.6,'sawtooth',.03,240);
+      await say('A hair in it',`${nm} finds the end of it with two fingers and begins to pull, politely, behind a napkin. It’s a long one. It goes on being long.|After a while ${she} stops and looks down at the plate, because it has started to pull back.`)}
+    else if(f==='rag'&&!odd){draw(svg(I('plate')+scr(176,262,286,206,'#efe6cf',4,1.6,3)+spat(262,226,22,60)));tone(190,.3,'sawtooth',.05,120);
       await say('Something in it',`There’s a cough from the dining room, and then a longer one. ${o.who==='tomas'?'“It’s all right,” Tomas Bell is saying to somebody. “Don’t pull.”':`${nm} has two fingers in ${o.who==='hal'?'his':'her'} mouth, right to the knuckle.`}|It comes out slowly: ${{bream:'a bone as long as a darning needle',squid:'a black curve of beak'}[k]||'a long splinter of your chopping board'}. It’s laid on the edge of the plate, for you to see. A good deal comes out after it.`)}
     else if(f==='rag'){S.f.loose=S.n;draw(svg(`<g opacity=".55">${I('galley'+S.n)}</g>${[...Array(30)].map((_,i)=>{const t=i/29,x=70+t*236,y=424-34*t+9*Math.sin(t*9);return spat(x,y,2,9)+(i%2?scr(x-7,y+rnd(3),x+6+rnd(5),y+rnd(3),i%4?'#5a1713':'#7a211b',1+Math.random()*3.4,1.6,1):'')}).join('')}<svg x="288" y="346" width="58" height="66" viewBox="196 182 66 100">${piece(k)}</svg>`));noise(.5,.05,700);
       await say('One piece short','You cut it badly, and things that are cut badly don’t know to stop.|When you clear the plate, there’s less on it than there should be, and nobody ate the difference. Something small and wet drags itself past your shoe, toward the dry store.')}
@@ -340,7 +439,7 @@ async function aftermath(o,k,odd,bad,tech,q){
       await say('By midnight','You can hear it through the pipes: someone being ill, for hours, and then someone not being ill.|In the morning Mr. Dole draws a line through a name. He uses a ruler.')}
     else if(f==='raw'){S.lost+=5;const w=o.who==='nine'?'nine':WORSE[face(o.who)]||face(o.who);draw(svg(`<g class="br">${I(w)}</g>`));tone(58,2.2,'sawtooth',.09,44);
       await say('It wasn’t finished',o.who==='nine'?'The guest at nine sets down its fork. “This one is still awake,” it says. All over the ship, doors open. Then, one at a time, they close.':`${nm} stops chewing, lays a hand flat on ${o.who==='voss'||o.who==='cor'?'her':'his'} stomach, and listens. Something in there has not been cooked enough to be only food.|Somewhere below, a door opens. Then the one next to it. There are ${aboard()} aboard now.`)}
-    else{draw(svg(I('plate')+piece(k,'style="filter:brightness(.2)"')+smoke()));
+    else{draw(svg(I('plate')+piece(k,2,CHAR)+smoke()));
       await say('Sent back',odd?`The plate comes back with one bite gone. ${nm} has followed it, as far as the pass, to speak to what’s on it.|“I’m so sorry,” ${o.who==='nine'?'it says':o.who==='voss'||o.who==='cor'?'she says':'he says'}, very tenderly, to the plate. “You deserved so much better than this.”`:'The plate comes back untouched and black. Whoever carried it has scraped the word <em>NO</em> into it with a fork.')}
     hud()}
   if(tech<45)await complaint();
@@ -509,7 +608,7 @@ async function last(){
   const l=[{t:'Cook the seventh course',k:'shore'}];if(mc()>=3||S.f.ate)l.push({t:'You are the seventh course',k:'self'});
   l.push({t:'Put out every flame. Nobody eats tonight.',k:'empty',off:!can,gone:!can});
   const k=l[await say('The seventh course','Nine plates are warming. On the menu, the blank line is no longer blank. It says: <em>Chef’s choice.</em>',l)].k;
-  if(k==='shore'){const a=await G_.cut('last'),b=await G_.heat('last');S.amb=Math.min(100,S.amb+(a+b)/20);const poor=(a+b)/2<45;S.f.eight=poor?1:0;draw(plate('last'));bell();await say('Chef’s choice','You carry the plates out yourself. Nine faces lift. Nobody speaks until they have finished, and then '+(poor?'eight of them say the same thing at the same time, which is “Thank you.” The ninth is sitting very still, with her head on one side, listening to her stomach.':'they all say the same thing at the same time, which is “Thank you.”'),['Take a bow'])}
+  if(k==='shore'){G_.skin='';setStep(0,'last');const z=await G_.clean('last');setStep(1,'last');const a=await G_.cut('last');setStep(2,'last');await G_.work('last');setStep(3,'last');const b=await G_.heat('last');setStep(-1);S.amb=Math.min(100,S.amb+(a+b)/20);const poor=(a+b)/2<45;S.f.eight=poor?1:0;draw(plate('last','lemon'));bell();await say('Chef’s choice','You carry the plates out yourself. Nine faces lift. Nobody speaks until they have finished, and then '+(poor?'eight of them say the same thing at the same time, which is “Thank you.” The ninth is sitting very still, with her head on one side, listening to her stomach.':'they all say the same thing at the same time, which is “Thank you.”'),['Take a bow'])}
   return ending(k);
 }
 
@@ -538,7 +637,7 @@ async function title(){
   S=fresh();clearInterval(hb);$('app').className='title';paint();mood();draw(titlePic());hud();
   const sv=store.save&&store.save.n>1?store.save:null;
   const l=[];if(sv)l.push({t:`Continue from night ${sv.n}`,k:'c'});l.push({t:sv?'Start again':'Start cooking',k:'n'},{t:`Relaxed timing: ${store.easy?'on':'off'}`,k:'e'});
-  const k=l[await say('Chum','Seven nights aboard the Cassilda. You are the chef. Cook what comes up. Feed your dishwasher. Don’t look too long at the catch.'+(store.ends.length?`|Endings found: ${store.ends.length} of 5.`:'')+'|<em>Body horror, disturbing faces, brief flashes. About twenty minutes.</em>',l)].k;
+  const k=l[await say('Chum','Seven nights aboard the Cassilda. You are the chef. Cook what comes up. Feed your dishwasher. Don’t look too long at the catch.'+(store.ends.length?`|Endings found: ${store.ends.length} of 5.`:'')+'|<em>Body horror, disturbing faces, brief flashes. About half an hour.</em>',l)].k;
   if(k==='e'){store.easy=!store.easy;keep();return title()}
   audio();if(k==='c')S=Object.assign(fresh(),sv);night();
 }

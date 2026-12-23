@@ -20,7 +20,7 @@ J={
 }
 for n in range(1,8):J[f'galley{n}']=f'galley night={n} seed={n} cy=.28 hw=2.05'
 for k in range(9):
-    J[f'it{k}']=f'item item={k}';J[f'pc{k}']=f'pieces item={k}'
+    J[f'it{k}']=f'item item={k}'
     if 0<k<8:J[f'cr{k}']=f'item item={k} close=1'
 J['it5b']='item item=5 watch=1';J['cr5b']='item item=5 watch=1 close=1';J['it7b']='item item=7 scar=1';J['cr7b']='item item=7 scar=1 close=1'
 for m in range(5):
@@ -40,6 +40,15 @@ for m in range(1,4):
     for c in(0,1):
         t='n'+'c'*c;J[f'hl{m}{t}']=f'handl cut={c} '+x;J[f'hs{m}{t}']=f'hands cut={c} '+x;J[f'end_new{m}{t}']=f'hands close=1 cut={c} '+x
 J['end_selfc']='cloche cut=1'
+# every stage from raw to dish
+J['pc8']='pieces item=8';J['bd']='board';J['it4s']='item item=4 shut=1';J['it6b']='item item=6 noring=1'
+for k in range(8):
+    J[f'ic{k}']=f'item item={k} clean=1'+(' shut=1' if k==4 else '')
+    for t in range(3):J[f'ps{k}{t}']=f'pieces item={k} st={t}'
+    for f in range(4):J[f'ds{k}{f}']=f'dish item={k} st=2 kind={f} hw=1.75 cy=-.02'
+J['ic5b']='item item=5 clean=1 watch=1';J['ic7b']='item item=7 clean=1 scar=1'
+for m in range(5):J[f'hf{m}']=f'handr noknife=1 cy=-.92 mut={m}'
+for m in range(1,4):J[f'hf{m}n']=f'handr noknife=1 cy=-.92 noext=1 mut={m+1}'
 if __name__=='__main__':
     import sys
     os.makedirs('../../img',exist_ok=True)

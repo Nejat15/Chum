@@ -9,7 +9,7 @@ const POL={
 for(const [name,po] of Object.entries(POL)){
  const p=await b.newPage({viewport:{width:900,height:640}});const er=[];p.on('pageerror',e=>er.push(e.message));
  await p.goto('http://localhost:8000/');
- await p.evaluate(()=>{const g=window.game;g.G_.cut=async()=>85;g.G_.heat=async()=>90});
+ await p.evaluate(()=>{const g=window.game;g.G_.cut=async()=>85;g.G_.clean=async()=>window.Z??95;g.G_.work=async()=>window.Y??95;g.G_.heat=async()=>90});
  let log=[],taste=0,st=0,last='';
  for(let i=0;i<500;i++){
   const r=await p.evaluate(()=>({w:who.textContent,t:txt.textContent,o:[...document.querySelectorAll('#opts button')].map(b=>[b.textContent,b.disabled]),sheet:!sheet.hidden,s:{...game.S}}));
