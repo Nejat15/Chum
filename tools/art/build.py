@@ -31,7 +31,7 @@ for m in range(5):
     if m:J[f'hs{m}c']=f'hands mut={m} cut=1'
 J['burn']='burn hw=.94 cx=0 cy=.0 lx=-.55 ly=.62 lz=.85'
 J['burnb']=J['burn']+' band=1'
-J['hs0c']='hands mut=0 cut=1'
+J['hs0c']='hands mut=0 cut=1';J['hs0']='hands mut=0'
 for m in range(5):
     for c in(0,1):J[f'end_new{m}'+'c'*c]=f'hands close=1 mut={m} cut={c}'
 for m in range(1,4):
@@ -49,12 +49,35 @@ for k in range(8):
 J['ic5b']='item item=5 clean=1 watch=1';J['ic7b']='item item=7 clean=1 scar=1'
 for m in range(5):J[f'hf{m}']=f'handr noknife=1 cy=-.92 mut={m}'
 for m in range(1,4):J[f'hf{m}n']=f'handr noknife=1 cy=-.92 noext=1 mut={m+1}'
+# the rest of the ship
+W='crowd=3 '
+A='hair=5 glass=1 age=.8 nose=1.15 jaw=.85 '
+Y='head hair=3 apron=1 cloth=.8 seed=3 cy=-.3 '
+HP='tat=1.70 yaw=.38 hw=1.8 cy=-.48 ly=.42 lx=-.7 '
+J.update({
+'corr0':'corr hw=1.6 cx=0 cy=0 expo=1.4','corr1':'corr figs=1 hw=1.6 cx=0 cy=0 expo=1.4','corr2':'corr figs=5 hw=1.6 cx=0 cy=0 expo=1.4',
+'deck0':'deck hw=1.9 cx=0 cy=.1','deck1':'deck figs=5 hw=1.9 cx=0 cy=.1','deck2':'deck figs=1 night=6 hw=1.9 cx=0 cy=.1',
+'wall1':'wall w=.55 hw=2.0 cy=-.3 lx=-.9 ly=.4 lz=.35','wall2':'wall w=1 hw=2.0 cy=-.4 lx=-.9 ly=.4 lz=.35',
+'radio':'radio hw=2.0 cy=0 lx=-.6 ly=.6 lz=.7','pool':'pool hw=2.6 cy=0 open=.05 age=.3 gaunt=.6 mw=.42 mc=1.2 lx=-.3 ly=.4 lz=1',
+'ball':'ball hw=2.0 cx=0 cy=.35','table':'table hw=1.7 cx=0 cy=-.15',
+'aurel':'head '+A+'gaunt=.5 cloth=.35 bow=1 open=.04 crowd=1 cy=-.2 hw=1.95','doc':'head hair=5 must=1 age=.7 gaunt=.8 cloth=.9 open=.06 slitp=1 mw=.34 mc=.6 yaw=-.15 cy=-.2 hw=1.9 expo=1.1',
+'capt':'head hat=1 blank=1 cloth=.12 gaunt=.7 cy=-.12 hw=2.1 expo=1.35','chefl':'head hair=0 frost=1 apron=1 cloth=.8 gaunt=1 age=.6 open=.0 mw=.3 mo=.02 cy=-.3 hw=1.9','chefl2':'head hair=0 frost=1 apron=1 cloth=.8 gaunt=1 age=.6 open=.075 iris=.045 mw=.3 mo=.05 cy=-.3 hw=1.9',
+'maw':'head hair=2 cloth=.12 hw=.85 cy=-.55 gaunt=.8 mw=.40 mo=.26 teeth=1.6 age=.3',
+'you0':Y+'age=.5 gaunt=.75 open=.05','you1':Y+'age=.6 gaunt=1 open=.07 mw=.42 mc=.6 mo=.05 teeth=1.6 gill=1 slitp=1 w=1','youb':Y+'blank=1 gaunt=.7',
+'mvoss':V+W+'gaunt=.8 mask=2','uvoss':V+W+A.replace('hair=5 ','')+'gaunt=.7 open=.06','mcor':C+W+'mask=3','ucor':C+W+'blank=1 gaunt=.8',
+'mtomas':T+W+'mask=1','utomas':T.replace('hair=3','hair=6')+W+'open=0 gaunt=.8 mw=.36 mc=.8','mdole':D+W+'mask=5',
+'mhal':H+HP+W+'mask=1 seed=2','uhal':H+HP+W+'hollow=1','uhal1':H+HP+W+'gaunt=.9 open=.08 iris=.045 mo=.03',
+'mpim':P+W+'mask=4','upim':P+W+'age=.12 gaunt=.8 open=.085 iris=.05 mo=.03 mw=.22','upimx':P+W+'age=.1 gaunt=1 open=.08 slitp=1 mw=.46 mc=1.3 mo=.05 teeth=1 gill=1.2 w=1',
+})
+O=' crowd=0 only=1'
+for a,k in(('kvoss','mvoss'),('kcor','mcor'),('ktomas','mtomas'),('kdole','mdole'),('khal','mhal'),('kpim','mpim')):J[a]=J[k]+O
+J['kyou']=Y+'mask=1'+O;J['kyou0']=J['you0']+O;J['kyou1']=J['you1']+O
 if __name__=='__main__':
     import sys
     os.makedirs('../../img',exist_ok=True)
     for k,a in J.items():
         if len(sys.argv)>1 and k not in sys.argv[1:]:continue
         a=a.split();subprocess.run(['./r',a[0],'/tmp/b.pam','840']+a[1:],check=True)
-        im=pam('/tmp/b.pam');sp=a[0] in('handl','handr','pieces','garn')
+        im=pam('/tmp/b.pam');sp=a[0] in('handl','handr','pieces','garn') or 'only=1' in a
         (im if sp else im.convert('RGB')).save(f'../../img/{k}.webp',quality=62,method=5)
     print('done')

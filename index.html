@@ -82,6 +82,12 @@ button{font:inherit;line-height:1.25;color:inherit;cursor:pointer}
 #card ol{list-style:none;margin:0 0 18px;padding:0;font-size:20px}
 #card li{padding:4px 0}#card li.done{text-decoration:line-through;opacity:.7}
 #card button{background:#1a1202;color:var(--y);border:0;min-height:46px;padding:0 24px}
+.dial{display:block;padding:6px 10px 12px;background:var(--line) 0 100%/100% 6px no-repeat}
+.dial input{display:block;width:100%;height:46px;margin:0;background:none;-webkit-appearance:none;appearance:none;cursor:pointer;touch-action:pan-y}
+.dial input::-webkit-slider-runnable-track{height:3px;background:#91876f}.dial input::-moz-range-track{height:3px;background:#91876f}
+.dial input::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:40px;margin-top:-19px;background:var(--red);clip-path:polygon(12% 3%,90% 0,100% 46%,86% 100%,8% 95%,0 40%)}
+.dial input::-moz-range-thumb{width:16px;height:40px;border:0;border-radius:0;background:var(--red)}
+.dial input:focus-visible{outline:2px solid var(--ink)}
 #txt ul{margin:6px 0;padding:0;list-style:none;font-size:18px}
 #txt li{padding:3px 0}#txt li b{font-weight:400;color:#e6dcc6}
 </style>
@@ -106,7 +112,7 @@ button{font:inherit;line-height:1.25;color:inherit;cursor:pointer}
 {
 /* ---------- state ---------- */
 const $=i=>document.getElementById(i), KEY='second-sitting-v1';
-const fresh=()=>({n:1,stores:7,amb:0,trust:0,fed:0,knows:0,muts:[],f:{},fate:'',strange:0,clean:0,lastq:70,lost:0,comp:0});
+const fresh=()=>({n:1,stores:7,amb:0,trust:0,fed:0,knows:0,muts:[],f:{},fate:'',strange:0,clean:0,lastq:70,lost:0,comp:0,mid:0});
 let S=fresh(), store={ends:[],save:null,easy:false,snd:true}, shown=null, keyAct=null;
 try{Object.assign(store,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}};
@@ -115,7 +121,7 @@ const has=m=>S.muts.includes(m), mc=()=>S.muts.length;
 /* a wash over the plate, sicker each night */
 const TINT=[,'#fff4de','#f1f2dc','#dcecdd','#cfdfea','#ead6e4','#ffcdc2','#ffe6a6'];
 function paint(){document.documentElement.style.setProperty('--tint',TINT[S.n])}
-function hud(){$('hN').textContent=S.n;$('hA').textContent=aboard();$('hPw').hidden=!S.comp;$('hP').textContent=S.comp+' of 5';$('hS').textContent=S.stores;$('hC').textContent=Math.round(S.amb);$('menuB').hidden=!S.f.menu}
+function hud(){$('hN').textContent=S.noNum?'\u2014':S.n;$('hA').textContent=S.noNum?'more':aboard();$('hPw').hidden=!S.comp;$('hP').textContent=S.comp+' of 5';$('hS').textContent=S.stores;$('hC').textContent=Math.round(S.amb);$('menuB').hidden=!S.f.menu}
 const ABOARD=[,212,211,207,188,131,40,9], aboard=()=>S.n===7?9:Math.max(12,ABOARD[S.n]-(S.lost||0));
 
 /* ---------- sound ---------- */
@@ -170,7 +176,8 @@ const WORSE={voss0:'voss1',voss1:'voss2',voss2:'voss3',voss3:'end_shore',hal1:'h
 function face(id){if(id==='nine')return id;if(id==='pim')return S.fate==='apprentice'?'pimx':'pim'+Math.max(PEOPLE.pim.v[S.n],S.f.burn?1:0);return id+PEOPLE[id].v[S.n]}
 /* people breathe. from the third night, now and then, you see them properly for a moment */
 function talk(id){const k=face(id),w=S.n>2&&!calm&&WORSE[k];draw(svg(`<g class="br">${I(k)}${w?I(w,'id="worse" visibility="hidden"'):''}</g>`));
-  if(!w)return;const me=pic,go=()=>setTimeout(()=>{if(me!==pic)return;const e=$('worse');e.setAttribute('visibility','visible');tone(61,.12,'sawtooth',.05);setTimeout(()=>{e.setAttribute('visibility','hidden');go()},70+Math.random()*70)},2600+Math.random()*(9000-S.n*900));go()}
+  if(w)peek()}
+function peek(){const me=pic,go=()=>setTimeout(()=>{if(me!==pic)return;const e=$('worse');e.setAttribute('visibility','visible');tone(61,.12,'sawtooth',.05);setTimeout(()=>{e.setAttribute('visibility','hidden');go()},70+Math.random()*70)},2600+Math.random()*(9000-S.n*900));go()}
 const gone=()=>S.f.finger?'c':'', ext=()=>mc()&&!has('hands')?'n':'', left=()=>'hl'+mc()+ext()+gone(), right=()=>'hr'+mc()+ext(), fist=()=>'hf'+mc()+ext(), hands=()=>I('hs'+(gone()?mc():Math.max(1,mc()))+ext()+gone());
 const smoke=()=>[175,232,284].map(x=>scr(x,236,x+rnd(26),70,'#d0c6b0',3,9,4,'opacity=".34"')).join('');
 const plate=(k,g)=>svg(k&&k!=='bread'?I('ds'+NUM[k]+Math.max(0,FIN.findIndex(f=>f[0]===(g||'butter'))))+(g==='smoke'?smoke():''):I('plate')+(k?piece(k):''));
@@ -553,25 +560,229 @@ async function staffMeal(){
   else if(S.f['over'+S.n]){draw(plate('bread'));await say('Staff meal','Bread and salt. Pim tears it in half and gives you the bigger piece.')}
   else{S.fed++;draw(plate(NIGHTS[S.n].item));await say('Staff meal',['You flake it so the eyes don’t show. Pim says it’s the best thing he’s ever eaten.','Pim cleans the plate and sits looking at it. “Is there any more?”','“I dreamed about this,” says Pim, before you’ve said what it is.','Pim eats with his hands. He seems to have a great deal of hand.'][S.n-3])}
 }
-function fateOf(){return S.fed>=3&&S.trust>=2?'apprentice':S.knows>=2&&S.fed<=1&&S.trust>=4?'boat':S.knows>=2?'mutineer':'delivery'}
+function fateOf(){return S.fed>=3&&S.trust>=2?'apprentice':S.knows>=2&&S.fed<=1&&S.trust>=(S.f.whistle?4:5)?'boat':S.knows>=2?'mutineer':'delivery'}
 
 async function pimSixth(){
   const f=fateOf();
   if(f==='boat'){talk('pim');
     const o=await choose('Pim','Pim is wearing a lifejacket over his apron. “Boat Four,” he whispers. “I’ve done the winch. There’s room for two.”',[
-      {t:'“Go. Don’t look at my hands. Just go.”',k:'go',r:'He hugs you anyway, hands and all. Then there’s the squeal of the winch, and the splash, and after that only one set of footsteps in the kitchen.'},
+      {t:'“Go. Don’t look at my hands. Just go.”',k:'go',r:'He hugs you anyway, hands and all. Then there’s the squeal of the winch, and the splash, and after that only one set of footsteps in the kitchen.'+(S.f.whistle?'|A long way out, somebody blows a bosun’s whistle, badly, until you can’t hear it.':'')},
       {t:'“I’m coming with you.”',x:1,k:'both'},{t:'“Stay. I can’t do tomorrow alone.”',k:'stay',r:'Pim looks at the sea, then at you. He takes off the lifejacket and folds it. “Yes, chef.”'}]);
     if(o.k==='both')return 'BOAT';S.fate=o.k==='go'?'escaped':'delivery'}
   else if(f==='apprentice'){S.fate=f;talk('pim');await say('Pim','“Watch, chef.” Pim takes the knife from you. His fingers fold around the handle, and then around it again.|The cut is perfect. It’s better than yours. He looks up, shining, for you to say so.');await choose('Pim','“Was it good?”',[{t:'“It was perfect.”',amb:2,r:'You have never seen anyone so happy.'},{t:'“I’m sorry, Pim.”',r:'“What for?” says Pim, and means it.'}])}
   else if(f==='mutineer'){S.fate=f;talk('pim');await say('Pim','“Could you get the butter, chef?” says Pim. You step into the cold room. The door closes behind you, and the bolt goes across.|“I’m sorry,” says the door. “I kept a list. I kept showing people. You’re the only one who believed it, and you kept <em>cooking</em>.”');await say('The cold room','He lets you out at dawn, grey with crying. The gas line is cut through all but its last inch.|“One more service, or none,” says Pim. “I can’t do it to you. You have to say.”')}
-  else{S.fate=f;galley();await say('After service','The pans aren’t washed. Pim’s apron is on its hook, folded, which he never does.|You call twice. Somewhere below, something practises answering.')}
+  else{S.fate=f;galley();await say('After service','The pans aren’t washed. Pim’s apron is on its hook, folded, which he never does.|You call twice. Somewhere below, something practises answering.'+(S.f.blamed?'|You know which page he’s on. You wrote him in.':''))}
+}
+
+/* ---------- the hour off: everywhere on the ship that isn't the kitchen ---------- */
+const show=(k,still,worse)=>{const w=worse&&!calm&&S.n>1;draw(svg(`<g ${still?'':'class="br"'}>${I(k)}${w?I(worse,'id="worse" visibility="hidden"'):''}</g>`));if(w)peek()};
+/* a thing you press and hold: the closer you get, the more there is */
+Object.assign(G_,{
+lean(k,label,lines,out='Step back'){return new Promise(res=>{
+  draw(svg(`<g id="ln">${I(k)}</g>`));const g=$('ln');let v=0,h=false,live=true,t0=performance.now(),at=-1,hum=0;
+  const done=f=>{if(!live)return;live=false;endAction();pickCb=null;res(f)};
+  const fr=t=>{if(!live)return;const dt=Math.min(.05,(t-t0)/1000);t0=t;v=Math.max(0,v+(h?dt*.17*(store.easy?1.5:1):-dt*.05));const z=1+v*.75;g.setAttribute('transform',`translate(230 215) scale(${z.toFixed(4)}) translate(-230 -215)`);
+    const i=Math.min(lines.length-1,Math.floor(v*lines.length));if(h&&v>.04&&i>at){at=i;$('txt').innerHTML=par(lines[i])}
+    if(h&&t-hum>900-v*500){hum=t;tone(58+v*14,.5,'sine',.10+v*.12,50)}
+    if(v>=1)return done(true);requestAnimationFrame(fr)};requestAnimationFrame(fr);
+  action(label,()=>{h=true},()=>{h=false});$('opts').insertAdjacentHTML('beforeend',`<button data-i="0">${out}</button>`);pickCb=()=>done(false);
+})},
+/* she knocks, you answer */
+knock(counts,lines){return new Promise(async res=>{
+  let live=true,n=0,open=false,last=0,skip=false;const hit=(v=1)=>{tone(150,.10,'square',.13*v,48);noise(.04,.10*v,700);const st=$('stage').firstChild;st.classList.remove('hit');void st.getBoundingClientRect();st.classList.add('hit')};
+  const ui=()=>{action('Knock',()=>{if(!open)return;n++;last=performance.now();hit()});$('opts').insertAdjacentHTML('beforeend','<button data-i="0">Walk away</button>');pickCb=()=>{skip=true;live=false;pickCb=null;endAction();res(false)}};
+  for(let r=0;r<counts.length&&live;r++){for(let tries=0;tries<3&&live;tries++){
+    ui();$('act').disabled=true;$('txt').innerHTML=par(tries?'She waits. Then she does it again, slower, the way you would for a child.':lines[r]);await wait(700);
+    for(let i=0;i<counts[r]&&live;i++){hit(.6);await wait(tries?620:430)}if(!live)return;
+    n=0;open=true;last=performance.now()+2600;$('act').disabled=false;$('txt').innerHTML=par('Answer her.');
+    while(live&&performance.now()-last<1100)await wait(60);open=false;if(!live)return;if(n===counts[r])break}}
+  if(live){pickCb=null;endAction();res(true)}
+})},
+/* turn the dial. things come in out of the noise */
+radio(list){return new Promise(res=>{
+  const heard=new Set();let live=true,cur=-1,src,gn;
+  draw(svg(`${I('radio')}<g id="ndl">${scr(0,150,0,214,'#8a2720',3.4,.7,2)}</g>`));
+  if(AC){gn=AC.createGain();gn.gain.value=.05;const b=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(Math.random()>.996?3:.6);src=AC.createBufferSource();src.buffer=b;src.loop=true;const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=1700;f.Q.value=.5;src.connect(f).connect(gn).connect(master);src.start()}
+  $('opts').innerHTML='<label class="dial">Turn the dial<input type="range" id="tune" min="0" max="100" value="4" step="1"></label><button data-i="0">Switch it off</button>';
+  const set=()=>{const v=+$('tune').value;$('ndl').setAttribute('transform',`translate(${254+v*1.33} 0)`);const i=list.findIndex(s=>Math.abs(s[0]-v)<=3);if(gn)gn.gain.value=i<0?.05+.02*Math.sin(v):.012;
+    if(i!==cur){cur=i;if(i>=0){heard.add(i);tone(300+i*70,.5,'sine',.03);$('txt').innerHTML=par(list[i][1])}else $('txt').innerHTML=par(heard.size===list.length?'Only the sea, now, or something like it.':'Noise. There’s something further along.')}};
+  $('tune').oninput=set;set();
+  pickCb=()=>{if(!live)return;live=false;pickCb=null;try{src&&src.stop()}catch(e){}tone(90,.3,'sine',.1,40);res(heard.size)};
+})},
+/* take hold of it and pull it up and off */
+lift(mask,under){return new Promise(res=>{
+  draw(svg(`<g class="br">${I(under)}<g id="mk">${I(mask)}</g></g>`));const st=$('stage'),mk=$('mk');let y=0,on=null,live=true,auto=0,t0=performance.now();
+  const put=()=>{mk.setAttribute('transform',`translate(${(-y*.10).toFixed(1)} ${(-y).toFixed(1)}) rotate(${(-y*.07).toFixed(2)} 230 330)`);mk.setAttribute('opacity',Math.max(0,1-Math.max(0,y-150)/150).toFixed(2))};
+  const end=()=>{if(!live)return;live=false;pickCb=null;endAction();st.onpointermove=null;st.style.touchAction='';tone(66,1.2,'sine',.2,40);res()};
+  $('opts').innerHTML='<button data-i="0">Lift it off</button>';$('txt').insertAdjacentHTML('beforeend','<p><em>Drag it upwards.</em></p>');pickCb=()=>{pickCb=null;auto=1;$('opts').querySelector('button').disabled=true};
+  st.style.touchAction='none';st.onpointerdown=e=>{e.preventDefault();on={y:e.clientY,b:y};try{st.setPointerCapture(e.pointerId)}catch(_){}};
+  st.onpointermove=e=>{if(!live||!on)return;const k=st.firstChild.getScreenCTM().a||1;const was=y;y=Math.max(0,on.b+(on.y-e.clientY)/k);if(y-was>3)noise(.05,.04,1500);put();if(y>205){on=null;auto=1}};
+  window.onpointerup=window.onpointercancel=()=>{on=null};
+  const fr=t=>{if(!live)return;const dt=Math.min(50,t-t0);t0=t;if(auto){y+=dt*.26;put();if(y>310)return end()}else if(!on&&y>0){y=Math.max(0,y-dt*.25);put()}requestAnimationFrame(fr)};requestAnimationFrame(fr);
+})},
+/* Halvorsen's cards: higher or lower, five to win three */
+async cards(){
+  const suit=['M0-9C7-2 9 4 0 10-9 4-7-2 0-9z','M5-9A10 10 0 1 0 5 9 8 8 0 1 1 5-9z','M0-10V9M-6-4H6M-9 2C-8 11 8 11 9 2','M-10 0C-4-8 4-8 10 0 4 8-4 8-10 0zM0-3a3 3 0 1 0 .1 0z'],nm=['','A','2','3','4','5','6','7','8','9','10','Kn','Q','K'];
+  const card=(c,x,y,a,big)=>`<g transform="translate(${x} ${y}) rotate(${a}) scale(${big?1.5:1})"><path d="M-34-49l66 2 3 97-68-1z" fill="#0b0a09" opacity=".6" transform="translate(4 5)"/><path d="M-34-49l66 2 3 97-68-1z" fill="${c.r===13?'#d9ae12':'#cfc4aa'}"/>${scr(-34,-49,32,-47,'#5a5242',1.4,1,2)}${scr(-33,49,35,50,'#5a5242',1.4,1,2)}<text x="-27" y="-24" font-family="Fell,serif" font-size="25" fill="#1a140c">${nm[c.r]}</text>${c.r===13?`<circle r="15" cy="3" fill="none" stroke="#1a140c" stroke-width="2"/>${scr(-13,-6,14,12,'#1a140c',3,3,4)}${scr(-14,8,13,-5,'#1a140c',3,3,4)}`:`<path d="${suit[c.s]}" transform="translate(0 6) scale(1.7)" fill="${c.s===2?'none':'#1a140c'}" stroke="#1a140c" stroke-width="2.4" fill-rule="evenodd"/>`}</g>`;
+  const row=[{r:4+Math.floor(Math.random()*6),s:0}];let won=0;const pic_=()=>draw(svg(I('bd')+row.slice(0,-1).map((c,i)=>card(c,86+i*48,140,-8+i*4)).join('')+card(row[row.length-1],230,262,3,1)));
+  pic_();await say('Higher or lower','“Five cards. Call three and you take the whistle.” Halvorsen has laid a bosun’s whistle on the board. It’s older than he is. “Aces are low. We took the kings out.”',['Deal']);
+  for(let i=0;i<5;i++){const a=row[row.length-1].r,g=await say('Higher or lower',`${['He turns it over.','The ship leans. The cards stay where they are.','He hums while he deals.','“My mother cheated,” he says. “Beautifully.”','Last one.'][i]} You have ${won} of three.`,['Higher','Lower']);
+    let r=i===4?13:1+Math.floor(Math.random()*12);if(r===a)r=r<12?r+1:r-1;row.push({r,s:(i+1+Math.floor(Math.random()*3))%4});noise(.07,.08,3000);const ok=g===0?r>a:r<a;if(ok)won++;pic_();
+    if(i===4)await say('The king','Halvorsen doesn’t say anything for a bit. “We took the kings out,” he says again. Somebody has scratched its face off, very carefully, and coloured it in.',['Put the cards away'])}
+  return won>=3;
+}});
+/* a slow waltz, slightly out */
+let wz;function waltz(on){clearInterval(wz);if(!on)return;let i=0;const B=[[110,277,330],[98,247,294],[87.3,220,262],[82.4,208,247]];wz=setInterval(()=>{const c=B[Math.floor(i/6)%4],b=i%3;if(b===0)tone(c[0],.9,'triangle',.10,c[0]*.985);else{tone(c[1]*1.004,.42,'sine',.045);tone(c[2]*.993,.42,'sine',.04)}if(i%6===5||Math.random()>.7)tone(c[2]*2*(1+rnd(.012)),.7,'sine',.022);i++},430)}
+
+const lastMeal=()=>S.f.soup?'your mother’s soup':S.f.breadw?'bread, while it’s still warm':'';
+const aur=()=>show('aurel');
+const HOURS=[,
+{v:1,pic:'corr0',say:'Pim has the pans. That gives you an hour, and two hundred and twelve strangers.',go:[
+ {t:'Up on deck, for some air',img:['deck0','aurel'],async f(){show('deck0',1);await say('The promenade deck','The sea’s flat and smells of nothing. There’s one man at the rail, in his slippers, holding a watch to his ear.');
+   aur();S.f.aurel=1;await choose('Aurel Voss','“Forty years we’ve been coming on these,” he says, “and do you know, I’ve never once ordered my own dinner.”',[
+    {t:'“What would you have?”',r:'He thinks about it for so long that you wonder if he heard. “Something warm,” he says. “Something people would ask for twice.”'},
+    {t:'“Your wife has good taste.”',r:'“She does,” he agrees. “She’s never left anything.”'}]);
+   await say('Aurel Voss','He holds the watch out for you to hear. It’s going, but not evenly. It’s going the way a person does on the stairs.')}},
+ {t:'Down to the crew mess, for cards',img:['hal0','bd'],f:cardsNight},
+ {t:'The radio room. The light’s on.',img:['radio'],async f(){show('radio',1);await say('The radio room','Nobody’s on watch. The set’s warm, and there’s a cup of tea beside it with a skin on it.',['Turn the dial']);$('who').textContent='The radio room';
+   await G_.radio([[19,'A dance band, playing something you nearly know. Someone laughs, right up against the microphone.'],[47,'“…fair. Light airs. Good. <em>Cassilda</em>: no report. <em>Cassilda</em>: no report. <em>Cassilda</em>…”'],[80,'A woman, reading slowly. “Table four. Table four. Table seven. Table nine.” She takes a breath. “Chef.”']]);
+   show('radio',1);await say('The radio room','You switch it off. It takes a moment longer than it should to stop.')}}],
+ stay:'You dry and he washes. He tells you about his sister’s dog for forty minutes. It’s the best part of the day.'},
+{v:2,pic:'corr0',say:'Two hundred and eleven. You’ve started counting them as you pass.',go:[
+ {t:'Cabin 214, to ask after Mrs. Bell',img:['corr1'],async f(){show('corr0',1);await say('Cabin 214','The tray’s outside, licked clean. The carpet’s wet as far as the stairs. You knock, twice, and nobody comes.|Then somebody knocks back.');
+   $('who').textContent='Cabin 214';const ok=await G_.knock([2,3,5],['Two knocks. Polite.','Three. Lower down the door.','Five, and quick. She’s enjoying this.']);S.f.lise=1;show('corr1',1,'corr2');
+   await say('Cabin 214',ok?'You answer the last one and stand there smiling, like a fool, with your knuckles sore.|Then she knocks once more. It isn’t from the door. It’s from inside the wall, by your shoulder.':'You’re ten steps down the corridor when it starts again. It keeps up with you. It’s in the wall.')}},
+ {t:'The staff lockers. This is another man’s apron.',img:['corr0','dole0'],async f(){show('corr0',1);await say('The lockers','Eleven hooks and eleven aprons. There’s a name tape in each of them, and each one says <em>Chef</em>.|There’s a twelfth hook. It has your name over it, spelled correctly. The screws have rusted in.');
+   await choose('The lockers','They’ve all been washed. They’ve all got the same stain.',[{t:'Go through the pockets',r:'Ten are empty. In the eleventh there’s a yellow card, blank on both sides, and somebody’s molar.'},{t:'Leave them alone',r:'You straighten one that’s slipped. It’s still warm across the shoulders.'}]);
+   show('dole0');S.f.lockers=1;await say('Mr. Dole, purser','“Lovely men,” says Mr. Dole, at your elbow. You didn’t hear him come in. “Every one of them. So <em>giving</em>.”')}},
+ {t:'Up on deck. Someone’s smoking.',img:['deck0','cor0'],async f(){show('deck0',1);await say('The promenade deck','Ines Corvane is leaning on the rail with her shoes off. She doesn’t tell you to go away.');show('cor0');
+   await choose('Ines Corvane','“Off the record,” she says. “The last thing you’ll ever eat. What do you want it to be?”',[
+    {t:'“My mother’s soup.”',set:'soup',r:'“Don’t tell anyone else that,” she says, quite seriously. “They’ll make it for you.”'},{t:'“Bread, while it’s still warm.”',set:'breadw',r:'She looks at you as if you’d passed something. “Yes,” she says. “Before it knows what’s happened to it.”'},{t:'“I’d rather not know it was the last.”',r:'“Oh, nobody’s <em>told</em>,” says Corvane. “That’s what makes it dinner.”'}])}}],
+ stay:'He sings when he thinks the water’s loud enough. You don’t let on.'},
+{v:2,pic:'corr1',worse:'corr2',say:'The ship has a swing to it tonight. All the pictures in the corridor hang at the same wrong angle.',go:[
+ {t:'Up on deck',img:['deck1','doc'],async f(){show('deck1',1);await say('The promenade deck','There are thirty or forty of them along the rail in evening dress, facing the water. Nobody’s talking.|Their mouths are opening and closing, without hurry, as if they were counting.');
+   await choose('The promenade deck','There’s a gap at the rail. It’s about your width.',[{t:'Stand with them',amb:1,r:'You don’t decide to open your mouth. The air’s wet, and it goes in easily.|After a while the man beside you says, without turning, “Isn’t that better?” Twenty minutes have gone.'},
+    {t:'Turn one of them round',r:'He comes round easily, like something on a hook. It’s the second violin. He shuts his mouth and goes red. “I’m so sorry,” he says. “Was I doing it out loud?”'},
+    {t:'“What are you all looking at?”',knows:1,r:'Forty mouths stop.|“Home,” they say.'}])}},
+ {t:'Halvorsen’s cabin. He’s expecting you.',if:()=>S.f.warnHal,img:['hal1','hal2'],async f(){show('hal1',0,'hal2');await say('Halvorsen','He has to drag the wardrobe off the door to let you in. “Sit there,” he says. “Watch me sleep. Ten minutes, that’s all I want. If I get up, don’t let me open it.”');
+   show('corr1',1);await say('Halvorsen’s cabin','He’s gone before his head’s down. The ship creaks. At nine minutes there’s a knock.|“Chef,” says Halvorsen, from the corridor. “Let me in. That’s not me in there with you.”');
+   const o=await choose('Halvorsen’s cabin','It’s his voice. It’s got the forty years in it, and the cold.',[{t:'Keep the door shut',r:'It knocks for a while. Then it tries your voice, and it’s good at that, too.'},{t:'Look at the man on the bed',r:'He’s awake. He’s been watching you since the knock. “Well?” he says. “Which one of us did you warn?”'}]);
+   show('hal1');if(!S.f.whistle){S.f.whistle=1;await say('Halvorsen','When it’s been quiet for an hour he takes a bosun’s whistle from round his neck and puts it over yours. “Give that to someone who’s leaving,” he says.')}else await say('Halvorsen','When it’s been quiet for an hour he looks at the whistle round your neck. “Give that to someone who’s leaving,” he says.')}},
+ {t:'The crew mess, for cards',if:()=>!S.f.warnHal&&!S.f.cards,img:['hal1','bd'],f:cardsNight},
+ {t:'The radio room',img:['radio'],async f(){show('radio',1);await say('The radio room','It’s on. You’re fairly sure that somebody would have to have turned it on.',['Turn the dial']);$('who').textContent='The radio room';
+   await G_.radio([[16,'Someone’s breathing, close to, with their mouth open.'],[52,S.f.warnHal?'“Lock your door tonight,” says your own voice. There’s a pause. Then, in the background, very patiently, knocking.':'“It’s a local variety,” says your own voice. There’s laughter, and a round of applause.'],[84,'“…<em>Cassilda</em>: all well. <em>Cassilda</em>: all well.” It’s the same man as before. He’s been crying. “All well. All very well.”']]);
+   show('radio',1);await say('The radio room','You switch it off. In the quiet, you can hear it going on somewhere else on the ship.')}}],
+ stay:'You do the floor together. The stain’s bigger than it was. Neither of you says so.'},
+{v:2,pic:'corr1',worse:'corr2',say:'Fewer of the lamps are lit. You don’t need them as much as you did.',go:[
+ {t:'Cabin 214. She’s singing.',img:['tomas2','wall1','wall2'],async f(){show('tomas2',0,'tomas3');await say('Cabin 214','Tomas lets you in and goes back to where he was, on the end of the bed, in his overcoat, facing the wall. It’s the outside wall. “Go on,” he says. “She won’t mind.”');
+   $('who').textContent='The wallpaper';$('txt').innerHTML=par('The singing’s coming from behind the paper.');
+   const in_=await G_.lean('wall1','Hold to listen',['It’s a hymn, or possibly a menu.','There’s another voice under hers, keeping time.','The paper’s damp, and quite warm.','There’s a cheek on the other side of it.']);S.f.lise=1;
+   if(!in_)return void await say('Cabin 214','You step back. The singing stops at once. “He’s gone,” says someone, in the wall, disappointed.');
+   show('wall2',1);tone(55,1.8,'sawtooth',.08,40);await choose('Lise','“You came,” says the wall. “Everyone says you’re so kind.”',[
+    {t:'“Where are you, Mrs. Bell?”',r:'“Nearly in,” says Lise.'},{t:'“What do you want?”',r:'“Only what he’s having.” The paper stretches over a smile. “I always have what he’s having.”'},
+    {t:'Put your hand against hers',set:'touched',r:'It’s the right size. When you take your hand away, there’s a mark across the finger where a ring would go: two strands, twisted like rope.'}])}},
+ {t:'The ship’s doctor',img:['doc'],async f(){show('doc');await say('The doctor','The surgery’s very clean. There’s no name on the door, only the word. “Tongue,” says the doctor, before you’ve sat down, and he looks at it for a long time.'+(S.f.finger?'|He lifts your bandaged hand and lets it go. “And you’ve started without me,” he says.':''));
+   if(mc()){const o=await choose('The doctor','“That’s coming in nicely,” he says, turning your hand over in his. “I could take it off. It’d want to come back.”',[
+     {t:'Have it taken off',trust:1,k:'off',r:'He’s quick, and he hums. It doesn’t hurt, which is worse. What he’s taken goes into a jar, and the jar goes on a shelf with eleven others. “It’ll miss you,” he says.'},
+     {t:'“I need it for work.”',r:'“They all say that.” He writes something down. It looks like a collar size.'}]);
+     if(o.k==='off'){S.muts.pop();hud();draw(svg(`<g class="br">${I('hs'+mc()+ext()+gone())}</g>`));await say('Your hands','You keep looking at them on the way back. They seem very few.')}}
+   else await choose('The doctor','“Nothing,” he says at last. He sounds sorry for you. “There’s not a thing wrong with you.”',[{t:'“Is that bad?”',r:'“It’s <em>lonely</em>,” says the doctor.'},{t:'“And everybody else?”',r:'“Thriving,” he says. “I’ve never seen appetites like it.”'}])}},
+ {t:'The cold store. You heard something move.',img:['chefl','chefl2'],async f(){show('chefl');await say('The cold store','Right at the back, behind the hanging sides, there’s a man in an apron. He’s standing up. He’s white all over, and you think: statue.|Then the frost cracks round his eyes.');
+   show('chefl2');tone(61,1.6,'sawtooth',.07,48);await choose('The last chef','“Is it you now?” he says.',[{t:'“What happened to you?”',r:'“Nothing,” says the last chef. “Nothing at all. They <em>liked</em> me.”'},
+    {t:'“How do I stop it?”',knows:1,r:'“I burned the card. It’s only a menu. They wrote another.” His jaw takes a while to close. “Put the fires out. All of them. While you can still remember what you wanted it for.”'},{t:'“Are you hungry?”',r:'He gives it some thought. “I’m Thursday,” he says.'}]);
+   show('chefl');await say('The last chef','“Shut the door, would you?” he says. “I’ll go off.”')}}],
+ stay:()=>mc()?'He flinches when you pass him a knife, and then he says sorry for it, twice.':'He tells you he’s thinking of learning to cook. He says it the way you’d say you were thinking of learning to swim.'},
+{v:2,pic:'corr1',worse:'corr2',say:'There’s hardly anyone about. The ones you pass keep to the side with one hand on the wall, as if the ship might leave without them.',go:[
+ {t:'The swimming baths',img:['pool'],async f(){show('pool',1);await say('The swimming baths','The lights are on under the water. They’re lying along the bottom in rows, in their evening clothes, with their eyes open. You count to three hundred. Nobody comes up.');
+   const i=await say('The swimming baths','They look very comfortable.',['Lean closer','Put the lights out']);
+   if(i){draw(svg(`<g opacity=".3">${I('pool')}</g>`));return void await say('The swimming baths','Click. The water goes on glowing for a while in the dark, and so do they.')}
+   $('who').textContent='The swimming baths';$('txt').innerHTML=par('The water’s as warm as a bath.');
+   const in_=await G_.lean('pool','Hold to lean closer',['They’re all smiling.','Their lips are moving. They’re all moving together.','You can very nearly hear it. It’s a list.','It’s what they had. It’s everything they’ve had, all week, in order.'],'Stand up');
+   if(in_){tone(49,2.2,'sawtooth',.12,36);show('pool',1);await say('The swimming baths','They stop. Then all of them, together, look at you.|“And to follow?” they say. The bubbles come up one at a time.')}
+   else await say('The swimming baths','You stand up. The front of your shirt’s wet to the collar. You hadn’t thought you were that close.')}},
+ {t:'Miss Corvane’s cabin. She’s sent for you.',img:['maw','cor3'],async f(){show('cor3',0,'maw');await say('Ines Corvane','There are plates all over the bed, stacked in order. “I need someone with a steady hand,” she says. “Count my teeth. I keep getting a different answer.”');
+   show('maw');noise(.6,.05,400);await choose('Ines Corvane','She opens her mouth. She goes on opening it.',[{t:'“Thirty-two, madam.”',r:'“Liar,” says Corvane, very fondly, round your fingers.'},{t:'“I’ve lost count.”',r:'“So did I,” she says. “Isn’t it marvellous? I used to be able to <em>finish</em>.”'},
+    {t:'“One of these isn’t yours.”',amb:3,r:'She feels about, finds it, and holds it out to you on her palm. It has a small silver filling. “No,” she says. “That’s the bassoon’s.”'}])}},
+ {t:'The bridge. The captain will see you.',img:['capt','dole2'],async f(){show('capt');await say('The bridge','Nobody’s at the wheel. The wheel’s turning. The captain is in his chair, with the book open on his knee. He turns his face to you, and there isn’t anything on it.|“He says good evening,” says Mr. Dole. “He says he’s been reading about you.”');
+   if(S.comp){const o=await choose('The captain',`The book has a page with your name at the top, and ${['','one mark','two marks','three marks','four marks'][S.comp]} under it. The captain holds out a pen.`,[
+     {t:'Sign for them',r:'“He says that’s handsome of you,” says Mr. Dole.'},{t:'Cross your name out, and write “Pim”',set:'blamed',trust:-2,k:'pim',r:'“He says that’s very tidy,” says Mr. Dole. The captain blots it for you.'},
+     {t:'Write the captain’s name',k:'cap',r:'He looks at it for a long time, with whatever it is he looks with. Under your feet the engines miss a beat. Then he turns back one page, and tears it out.'}]);
+     if(o.k==='pim')S.comp=0;if(o.k==='cap')S.comp--;hud()}
+   else await say('The captain','“He says there isn’t a mark against you,” says Mr. Dole. “He says he doesn’t know what to do with a man like that. He says he’ll think of something.”');
+   await choose('The captain','“He says you may ask him one thing.”',[{t:'“Where’s the ship going?”',r:'“He says it isn’t going anywhere,” says Mr. Dole. “He says it’s being reeled in.”'},{t:'“May I see your face?”',r:'The captain leans forward, obligingly, into the light.|“He says you’re looking at it.”'}])}}],
+ stay:'He washes the same plate for ten minutes. You let him.'},
+{v:2,pic:'corr1',worse:'corr2',say:'You can hear your own footsteps, and for a little while after you’ve stopped you can still hear them.',go:[
+ {t:'The dining room. They’ve kept you a chair.',img:['table'],async f(){show('table',1);await say('The dining room','They’ve pushed everything together into one long table. Forty of them, down both sides, not eating. There’s something yellow at the far end.|The nearest chair’s empty. It’s been pulled out.');
+   await choose('The dining room','Every one of them has left you a little bit of theirs.',[{t:'Sit down',set:'sat',amb:3,r:'The chair’s warm. They say grace, and you find that you know it. <em>Table four. Table four. Table seven.</em>|When you get up there’s a napkin tucked into your collar, and you couldn’t say who did it.'},
+    {t:'Stay on your feet',r:'“Of course,” they say, all of them. “The chef never sits.”'},{t:'Blow out the candles',x:3,trust:1,r:'You go down the whole table, one by one, and nobody stops you. When you look back from the door they’re lighting again, in the same order.'}])}},
+ {t:'The washroom. There’s a mirror.',img:['you0','you1','youb'],async f(){const k=mc()>1?'you1':'you0';show(k);await say('The washroom','You haven’t looked since Tuesday.|You open your mouth, and he opens his. You close yours.');noise(.12,.07,500);setTimeout(()=>noise(.1,.06,700),480);
+   await choose('The washroom','He goes on chewing.',[{t:'Ask him what he’s eating',r:'You lean in close to hear. “Shh,” he says. “You’ll only start to be careful.”'},{t:'Turn the mirror to the wall',r:'You can hear him for some time afterwards, finishing.'}])}},
+ {t:'Up on deck. There’s land.',img:['deck2'],async f(){show('deck2',1);await say('The promenade deck','There’s a shore, where there was only sea. There are towers on it. The stars over them are black, and hang too low.|The guest from table nine is at the rail, as if it had been waiting for a tram.');
+   await choose('The guest at nine','“That’s the harbour,” it says. “You never left it.”',[{t:'“What’s it called?”',r:'“It takes the name of whoever feeds it,” says the guest. “What’s yours?”'},{t:'“Who lives there?”',r:'“<em>Lives</em>,” says the guest, as if trying the word on.'},{t:'Say nothing',r:'You stand there side by side. It’s the best company you’ve had all week, and you know what that means.'}])}}],
+ stay:'There are forty plates. You wash them one at a time and hand them to him, and he puts each one away carefully, as if somebody would want it tomorrow.'}];
+async function cardsNight(){S.f.cards=1;show(face('hal'));await say('Halvorsen','The mess is empty except for Halvorsen, who isn’t crew, and a pack of cards that’s gone soft as cloth. “Sit,” he says. “You’ve the face of a man who loses.”');
+  const w=await G_.cards();show(face('hal'));if(w){S.f.whistle=1;await say('Halvorsen','He puts the whistle round your neck himself. “You’ll want to give that to someone,” he says. “When the time comes. Someone small enough to carry.”')}else await say('Halvorsen','“Told you,” he says, and hangs the whistle back round his neck, over the anchor. “Another night. If we’re spared.”')}
+async function hour(){
+  const W=HOURS[S.n];if(!W)return;let left=W.v,l=W.go.filter(g=>!g.if||g.if());l.forEach(g=>g.img.forEach(get));get(W.pic);if(W.worse)get(W.worse);
+  for(let first=true;left>0&&l.length;first=false,left--){show(W.pic,1,W.worse);
+    const o=[...l.map(g=>({t:g.t,g})),{t:first?'Stay in, and help Pim with the pans':'Go back down to the galley'}];
+    const i=await say(first?'An hour off':'Still time',first?W.say+(S.n===1?' You can only be in one place.':W.v>1?' There’s time for two things, if you’re quick.':''):'There’s time for one more.',o);
+    if(!o[i].g){if(first){S.trust++;talk('pim');await say('Pim',typeof W.stay==='function'?W.stay():W.stay)}return}
+    await o[i].g.f();l=l.filter(g=>g!==o[i].g)}
+}
+
+/* ---------- the night that isn't counted ---------- */
+const BALL=[
+ {t:'The woman with a fish’s head',m:'kvoss',u:()=>'uvoss',nm:'The fish',say:'She’s holding out both arms, round nobody. “I do love a waltz,” she says. “Aurel leads.”|She smells of violets and the harbour.',
+  up:'Aurel Voss blinks at you, over his wife’s pearls. “Hello,” he says. “It’s very full in here.”',no:'“Quite right,” says the fish. “He’s shy.”'},
+ {t:'The woman with a mirror for a face',m:'kcor',u:()=>'ucor',nm:'The mirror',say:'You’re in it, dancing. You look tired. “How do I look?” she asks.',
+  up:'It’s quite smooth underneath. There’s nothing there at all.|“I gave it a very good review,” says Ines Corvane, from somewhere.',no:'You leave it. In the mirror, a moment later, you shake your head.'},
+ {t:'The man with the painted smile',m:'ktomas',u:()=>'utomas',nm:'The painted smile',say:'“This is Lise,” he says proudly, and turns to introduce you. There’s nobody beside him. Your sleeve’s wet where he’s holding it.',
+  up:'“Tomas isn’t here,” says Lise, with her eyes shut. “I’m keeping his place.”',no:'Water runs out from under the chin of it, politely, and over your shoes.'},
+ {t:'The man wound in measuring tape',m:'kdole',u:()=>'mdole',again:2,nm:'The tape',say:'“Thirty-one,” he says, as you turn. “Nineteen. Twelve.” His hand moves an inch along your back. “Don’t mind me.”',
+  up:'Under the tape there’s tape. Under that, there’s tape. You stop when you see how much there is on the floor, and that there’s just as much of him.',no:'“Very sensible,” says the tape. “It’s all that’s holding me up.”'},
+ {t:'The one with an anchor on his neck',m:'khal',u:()=>S.f.warnHal?'uhal1':'uhal',nm:'The sailor',say:()=>S.f.warnHal?'He dances like a man carrying something heavy down a ladder. He doesn’t say a word. His hands are freezing.':'You served him last night. He dances beautifully.',
+  up:()=>S.f.warnHal?'“Put it back,” Halvorsen whispers. His face is wet. “Put it <em>back</em>. They think I’m one of them.”':'There’s nobody in it. It goes on dancing. The anchor moves when it swallows.',no:()=>S.f.warnHal?'He holds on a little tighter, and nods.':'“Good lad,” it says, in very nearly his voice.'},
+ {t:'The one with a paper plate on',m:'kpim',u:()=>S.fed>1?'upimx':'upim',pim:1,nm:'The paper plate',say:'He’s drawn the smile on himself, in beetroot. “I thought if I had a face on, nobody would ask me to dance,” says Pim.|You ask him to dance. He counts out loud, and treads on you twice.',
+  up:()=>S.fed>1?'It’s the same smile underneath.|“It stopped coming off on Thursday,” says Pim.':'“Don’t,” he says, but he lets you. It’s only Pim. He’s only nineteen. “Can we go now?” he says.',no:'“Thanks,” says the plate. For the rest of the song, nobody looks at either of you.'}];
+async function ball(){
+  const v=x=>typeof x==='function'?x():x;S.noNum=1;hud();clearInterval(hb);document.documentElement.style.setProperty('--tint','#fff0d2');
+  ['ball','nine','dole2','kyou','kyou0','kyou1','you0','you1','youb','upim','upimx','uvoss','ucor','utomas','mdole','uhal','uhal1','mvoss','mcor','mtomas','mhal','mpim','kvoss','kcor','ktomas','kdole','khal','kpim'].forEach(get);
+  draw(svg(I('galley5')));await say('No dinner tonight','The calendar in the galley goes from Friday to Sunday. The ovens are cold, and somebody’s swept. There’s no crate.|On the pass, where the orders go, there’s a row of masks.');
+  show('dole2',0,'dole3');const m=await say('Mr. Dole, purser','“No covers tonight, chef. It’s the captain’s ball. Everybody goes.” He looks you over. “You’ll be wanting a face.”',['Take the white one, with the smile','Take the one that looks like you','Go as you are']);
+  await say('Mr. Dole, purser',['“That suits you,” says Mr. Dole. It’s cold, and then it isn’t.','“Everyone picks that one,” says Mr. Dole.','“If you’re sure,” says Mr. Dole. He seems to be looking for the edge of it.'][m]);
+  waltz(1);show('ball',1);await say('The captain’s ball','They’ve cleared the dining room. They’re dancing already, in time, although it’s a while before you notice any music.|There are more people here than there are on the ship.');
+  let l=[...BALL];for(let n=0;n<3;n++){show('ball',1);const o=[...l.map(g=>({t:g.t,g})),{t:'Stand by the wall'}];
+    const g=o[await say('The captain’s ball',['Somebody puts a card in your hand. It has room for three names.','There’s room for two more.','There’s room for one more. The candles are no shorter than they were.'][n],o)].g;
+    if(!g){await say('The captain’s ball','You stand by the wall. After a bit, you notice that it’s in time as well.');break}
+    l=l.filter(x=>x!==g);const u=v(g.u);show('m'+g.m.slice(1));if(g.pim)S.trust++;
+    const i=await say(g.nm,v(g.say),['Lift the mask','Leave it on']);if(i){await say(g.nm,v(g.no));continue}
+    $('txt').innerHTML=par('It’s lighter than you’d think.');for(let k=0;k<=(g.again||0);k++){await G_.lift(g.m,u);if(k<(g.again||0))$('txt').innerHTML=par(['Tape.','More tape.'][k])}
+    show(u);await say(g.nm,v(g.up))}
+  waltz(0);show('nine');tone(98,3,'triangle',.2,96);
+  await say('Midnight','The music stops a bar early. Every head in the room comes round, and the guest from table nine is walking towards you over the empty floor.|“You, chef,” it says. “We have all laid ours aside but you.”',[m===2?'“I’m not wearing one.”':'Take it off']);
+  if(m===2)await say('Midnight','“No,” says the guest, quite kindly. “Nor am I.” And it takes you by the chin.');
+  const mine=mc()>1?'you1':'you0',soup=lastMeal();$('who').textContent='Your face';$('txt').innerHTML=par(m?'There’s an edge, just under the jaw. There’s always been an edge.':'The smile doesn’t want to come.');
+  await G_.lift(m?'k'+mine:'kyou',m?'youb':mine);show(m?'youb':mine);if(m)noise(1.6,.10,900);
+  await say('Midnight',m?'It comes away as easily as a lid. It doesn’t hurt. The whole room applauds.|You’d thank them, but you’re holding your mouth in your hand.':'It’s only you. All round the room, you can hear them being disappointed.|“Not yet, then,” says the guest. “Tomorrow, or the day after.”');
+  if(soup){show('nine');await say('The guest at nine',`“And to finish,” it says, leaning close, “${soup}. We remembered.”`)}
+  S.noNum=0;S.f.ball=1;paint();heart();hud();draw(svg(I('galley6')));await say('Morning','You’re standing at the counter with your apron on. The ovens are lit. '+(m?'Your face is on. It’s a little crooked, and you press it down along the edges with your thumbs.':'There’s something white in the bin, still smiling.')+'|The calendar says Sunday.');
+}
+/* the last morning: once round the ship */
+async function rounds(){
+  show('corr0',1);['corr0','wall1'].forEach(get);
+  await say('Once round','You go round the ship first, the way you’d check a kitchen before you locked it. Every door’s open. Every bed’s made. Outside each one is a pair of shoes, toes to the wall.');
+  const a=[];if(S.f.lise)a.push('In 214 the wallpaper’s hanging off in one long sheet. There’s nothing behind it but a porthole, open, and a wet chair.');if(S.f.lockers)a.push('There’s a thirteenth hook in the lockers. It’s set rather low, and somebody’s sewn a name tape for it: <em>Pim</em>.');if(S.f.sat)a.push('In the dining room they’ve laid your place already. They’ve cut your meat up for you.');if(S.f.aurel)a.push('On deck, at the rail, there’s a pair of slippers, and a watch. It’s going very evenly now.');
+  if(a.length)await say('Once round',a.slice(0,2).join('|'));
 }
 
 async function night(){
-  const N=NIGHTS[S.n];store.save=JSON.parse(JSON.stringify(S));keep();
+  const N=NIGHTS[S.n],mark=()=>{store.save=JSON.parse(JSON.stringify(S));keep()};mark();
   $('app').className='';paint();mood();heart();hud();preload();
+  if(!S.mid){
+  if(S.n===6&&!S.f.ball){await ball();mark()}
   await midday();
-  if(S.n===7)return last();
+  if(S.n===7){await rounds();return last()}
   galley();bell();
   await say(`Night ${S.n}: ${N.t}`,S.n===1?'The galley hasn’t been cleaned since the last chef left. Nobody will tell you when that was. You tie on his apron.':S.lastq>70&&S.n>2?'Word has gone round about last night. Someone has left flowers at the galley door. They’re damp.':S.n>4?'You wake already standing at the counter.':'You tie your apron.');
   talk('dole');await say('Mr. Dole, purser',spoken(N.dole)+(S.lost?`|He looks at the book again. “${aboard()}, I should say. Something disagreed with them.”`:''));
@@ -583,6 +794,8 @@ async function night(){
   for(const o of N.orders){if(o.if&&!o.if())continue;if(!o.nm)o.nm=N.nm;
     talk(o.who);await choose(PEOPLE[o.who]?.nm||'The guest at nine',o.who==='nine'?o.say:spoken(o.say),o.o);await cook(o);if(S.out)return ending('replaced')}
   if(S.f.loose===S.n&&S.stores>0){S.stores--;hud();galley();noise(.7,.05,900);await say('The dry store','There’s a hole in the potato sack. It’s been made from the inside.|Whatever got away from you tonight has eaten its share, and it’s still in there somewhere. You can hear it being full.')}
+  S.mid=1;mark()}
+  await hour();
   if(S.n===2){S.f.burn=1}
   await pimSees();
   if(N.meal)await staffMeal();
@@ -594,7 +807,7 @@ async function night(){
     const i=await say('The last piece',N.tt,['Taste it','Throw it away']);
     if(i===0){S.muts.push(N.taste);S.trust--;tone(73,2.6,'sawtooth',.09,55);draw(svg(`<g class="br">${hands()}</g>`));await say('By morning',N.ty+(S.f.finger&&N.taste==='hands'?'|Nothing has grown back where the missing one was. It just isn’t missed.':''));await say('Your hands',`<em>${N.tg}</em>`)}
     else await say('The last piece',['You scrape it into the sea. The sea comes up a little to meet it.','You throw it out. You’re hungry in a way that has nothing to do with food.','You throw it out. It takes you three tries to open your hand.','You throw it out. All down the ship, forty people sigh.'][S.n-3])}
-  S.n++;return night();
+  S.n++;S.mid=0;return night();
 }
 
 async function last(){
@@ -617,16 +830,16 @@ const endPic=k=>svg(k==='empty'?`<g opacity=".62">${I('galley4')}</g>`:`<g class
 async function ending(k){
   const f=S.fate,pim={shore:{escaped:'One evening Pim takes the table by the window. He’s older. He reads the menu twice, and orders only water.',apprentice:'Pim runs the second restaurant. The critics prefer it.',mutineer:'Every year, on the same night, someone breaks your front window. You always leave a place laid for him.',delivery:'There’s an apron on a hook by the kitchen door. New staff are told never to wash it.'},
    self:{escaped:'A long way off, in a small boat, Pim puts down his oars and finds that he is crying, and can’t think why.',apprentice:'Pim carves. You taught him well. You taste, everyone agrees, of patience.',mutineer:'Pim could not cut the line in time. He sits at the table with his hands folded and does not lift a fork.',delivery:'Under the silver it’s dark, and not lonely. “Yes, chef,” says someone beside you. “Shove over.”'},
-   empty:{escaped:'At dawn there’s a lifeboat on the horizon. It’s rowing the wrong way. It’s coming back for you.',apprentice:'Pim screams when the last flame goes out. By morning his hands are only hands. He won’t look at you, but he’s eating toast.',mutineer:'Pim cuts the last inch. The two of you sit on the cold floor, shoulder to shoulder, and share the bread.',delivery:'You carry the crate up on deck yourself and let it go gently. You keep the apron. You say you’re sorry until it’s light.'}}[k]?.[f];
+   empty:{escaped:'At dawn there’s a lifeboat on the horizon. '+(S.f.whistle?'Somebody in it is blowing a whistle, badly. ':'')+'It’s rowing the wrong way. It’s coming back for you.',apprentice:'Pim screams when the last flame goes out. By morning his hands are only hands. He won’t look at you, but he’s eating toast.',mutineer:'Pim cuts the last inch. The two of you sit on the cold floor, shoulder to shoulder, and share the bread.',delivery:'You carry the crate up on deck yourself and let it go gently. You keep the apron. You say you’re sorry until it’s light.'}}[k]?.[f];
   const body={replaced:'It’s cold, and then it isn’t. You hear the nets go out, though nobody puts them out.|In the morning there’s one crate. The new chef is nineteen. He was only ever meant to wash up. Someone has tied your apron on him, twice round, and stood him at your board.|He knows whose hands they are. He reads the recipe through, and then he reads it again.|He’s shaking. He won’t cut very well.',
    shore:'The ship docks on a bright morning. '+(S.f.eight?'Eight passengers walk off, very well fed. The ninth is carried, and the thing carrying her is on the inside.':'Nine passengers walk off, very well fed.')+'|By spring you have a restaurant and a four-month waiting list. You smile at every guest. You can’t seem to stop. Nobody asks where you buy your fish.',
    self:`You climb onto the silver trolley and lower the lid over yourself. It’s the only dish you never got quite right, and now it’s perfect.${S.f.ate?' You already know how you taste.':''}|You hear the wheels, and the doors, and the applause.`,
    empty:'You put out the flames one at a time. In the dining room nine people wait, and go on waiting, and then somebody’s stomach rumbles, an ordinary human sound.|“What have we been <em>eating</em>?” says Mrs. Voss.|The towers on the far shore fold up like chairs.',
-   boat:`You leave your apron on the hook and the menu in the fire. ${S.f.finger?'Your hands are your own, what’s left of them.':'Your hands are your own.'} They blister on the oars, and you’re glad of every blister.|By sunrise the Cassilda is a smudge. Pim opens the emergency tin: two biscuits, a little stale.|“Compliments to the chef,” says Pim.`}[k];
+   boat:`You leave your apron on the hook and the menu in the fire. ${S.f.finger?'Your hands are your own, what’s left of them.':'Your hands are your own.'} They blister on the oars, and you’re glad of every blister.|By sunrise the Cassilda is a smudge. Pim opens the emergency tin: two biscuits, a little stale.${S.f.whistle?' He blows Halvorsen’s whistle, once, to see if anyone answers. Nobody does, and you both laugh until it hurts.':''}|“Compliments to the chef,” says Pim.`}[k];
   if(!store.ends.includes(k))store.ends.push(k);store.save=null;keep();
   draw(endPic(k));if(AC)dg.gain.linearRampToValueAtTime(k==='boat'||k==='empty'?0:.12,AC.currentTime+3);
   await say(ENDS[k],body+(pim?`|${pim}`:''));
-  const who=k==='replaced'?[['Mr. Dole','kept the tape measure'],['The captain','has started a new book'],['Pim','has your knives']]:[['Mrs. Voss',k==='boat'?'still at table four':'finished her husband'],['Halvorsen',S.f.warnHal?(S.f.boat?'gave you Boat Four':'stopped answering his door'):'came to dinner as the fifth course'],['Tomas Bell',S.f.tomas?'left the table hungry, and lived':'is with his wife'],['Ines Corvane',S.amb>=70?'gave you the only perfect score of her career':'never filed the review']];
+  const who=k==='replaced'?[['Mr. Dole','kept the tape measure'],['The captain','has started a new book'],['Pim','has your knives']]:[['Mrs. Voss',k==='boat'?'still at table four':'finished her husband'],['Halvorsen',S.f.warnHal?(S.f.boat?'gave you Boat Four':'stopped answering his door'):'came to dinner as the fifth course'],['Tomas Bell',S.f.tomas?'left the table hungry, and lived':'is with his wife'],...(S.f.lise?[['Lise Bell','got in']]:[]),...(S.f.whistle&&S.fate!=='escaped'&&k!=='boat'?[['The whistle','is still round your neck']]:[]),['Ines Corvane',S.amb>=70?'gave you the only perfect score of her career':'never filed the review']];
   const i=await say(ENDS[k],`<span class="fin">Strange plates served: ${S.strange}. Honest plates: ${S.clean}.${S.lost?` Lost to undercooking: ${S.lost}.`:''} Acclaim ${Math.round(S.amb)}. ${mc()===0?'You changed nothing about yourself.':`Changes accepted: ${mc()} of 4.`}${S.f.finger||has('hands')?` Fingers: ${S.f.finger?has('hands')?'eleven':'nine':'twelve'}.`:''}${S.f.finger?S.f.ate?' You ate the other one.':' The other one is still in your apron.':''}</span><span class="fin"><ul>${who.map(w=>`<li><b>${w[0]}</b> ${w[1]}.</li>`).join('')}</ul></span>|Endings found: ${store.ends.length} of 5.`,['Back to the harbour']);
   title();
 }
@@ -635,16 +848,16 @@ async function ending(k){
 const titlePic=()=>svg(`<g class="br" style="animation-duration:11s">${I('title')}</g>`);
 async function title(){
   S=fresh();clearInterval(hb);$('app').className='title';paint();mood();draw(titlePic());hud();
-  const sv=store.save&&store.save.n>1?store.save:null;
-  const l=[];if(sv)l.push({t:`Continue from night ${sv.n}`,k:'c'});l.push({t:sv?'Start again':'Start cooking',k:'n'},{t:`Relaxed timing: ${store.easy?'on':'off'}`,k:'e'});
-  const k=l[await say('Chum','Seven nights aboard the Cassilda. You are the chef. Cook what comes up. Feed your dishwasher. Don’t look too long at the catch.'+(store.ends.length?`|Endings found: ${store.ends.length} of 5.`:'')+'|<em>Body horror, disturbing faces, brief flashes. About half an hour.</em>',l)].k;
+  const sv=store.save&&(store.save.n>1||store.save.mid)?store.save:null;
+  const l=[];if(sv)l.push({t:`Continue from night ${sv.n}${sv.mid?', after dinner':''}`,k:'c'});l.push({t:sv?'Start again':'Start cooking',k:'n'},{t:`Relaxed timing: ${store.easy?'on':'off'}`,k:'e'});
+  const k=l[await say('Chum','Seven nights aboard the Cassilda. You are the chef. Cook what comes up. Feed your dishwasher. Don’t look too long at the catch.'+(store.ends.length?`|Endings found: ${store.ends.length} of 5.`:'')+'|<em>Body horror, disturbing faces, brief flashes. About forty-five minutes. It saves as you go.</em>',l)].k;
   if(k==='e'){store.easy=!store.easy;keep();return title()}
   audio();if(k==='c')S=Object.assign(fresh(),sv);night();
 }
 $('menuB').onclick=openMenu;
 const snd=()=>{$('sndB').textContent=store.snd?'Sound on':'Sound off';$('sndB').setAttribute('aria-pressed',store.snd);if(master)master.gain.value=store.snd?.5:0};
 $('sndB').onclick=()=>{store.snd=!store.snd;keep();audio();snd()};snd();
-window.game={get S(){return S},G_,cook,slip,midday,endPic,store,talk,draw,item,paint,crate};
+window.game={get S(){return S},G_,cook,slip,midday,hour,ball,rounds,HOURS,BALL,endPic,store,talk,draw,item,paint,crate};
 /* a new version of the page resumes at the start of the current night */
 const boot=d=>{if(d&&d.save)store.save=d.save;title()};
 window.claude?.hot?.snapshot?.(()=>({save:store.save}));
